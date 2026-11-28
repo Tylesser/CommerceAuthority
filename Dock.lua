@@ -2,13 +2,14 @@ local addonName, ns = ...
 local L = ns.L
 
 -- Beside the auction house (2026-11-28, the user's request: Commerce Authority as a side panel of the auction
--- house). The window itself is the panel: when the auction house opens it opens docked to the auction house's
--- right edge (option `auctionDock`) and closes with it; a "Commerce Authority" button on that edge opens it when
--- it is closed. Dragging it, or closing it, gives it back its own place. No tab: tabs on Blizzard's auction house
--- frame are its own (PanelTemplates) and Auctionator adds its own there.
+-- house). The window itself is the panel, docked to the auction house's right edge and closed with it. It opens
+-- from the "Commerce Authority" tab in the auction house's tab row (below), or by itself when the auction house
+-- opens with the option `auctionDock` (off by default since 1.7.1: the user wanted it only on request). Dragging
+-- it, or closing it, gives it back its own place.
 --
--- Everything is parented to UIParent and only anchored to the auction house, so nothing of ours becomes a child
--- of Blizzard's frame. When Codex's auction panel sits on that edge (CodexAuctionPanel), we dock to its right.
+-- The window and the edge button are parented to UIParent and only anchored to the auction house; the tab's holder
+-- is a child of the auction house, outside its Tabs list. When Codex's auction panel sits on that edge
+-- (CodexAuctionPanel), we dock to its right.
 
 local dock = { docked = false, byAH = false }
 local button
@@ -32,13 +33,128 @@ local function Edge(host)
   return host
 end
 
+
+-- The tab (2026-11-28, the user's request: the window only when they want it, from a tab of the auction house).
+-- It sits in the auction house's tab row, after Blizzard's tabs and after the ones Auctionator adds
+-- (LibAHTab-1-0), and opens or closes the window beside the auction house; what the auction house shows stays as
+-- it is. Like LibAHTab's tabs it lives in a holder frame of ours: Blizzard's tab template adds every tab to its
+-- parent's Tabs list (PanelTabButtonTemplate, parentArray="Tabs"), and the auction house's own list must stay
+-- Blizzard's. The active look is set by hand: PanelTemplates_SelectTab disables a tab, and a second click closes
+-- the window. Modern auction house only (forever Blizzard_AuctionHouseUI, AuctionHouseFrameTabTemplate); the old
+-- one, or a client without the template, gets the button on the auction house's edge instead.
+local TAB_TEMPLATE = "AuctionHouseFrameTabTemplate"
+local TAB_PADDING, TAB_MIN_WIDTH = 20, 70 -- Blizzard_AuctionHouseTab.lua's
+local holder, tab
+
+-- LibAHTab's gap between tabs: 3 on Retail and Forever, -14 on the Classic clients with this auction house.
+local function TabGap()
+  if WOW_PROJECT_ID and WOW_PROJECT_ID ~= WOW_PROJECT_MAINLINE and WOW_PROJECT_ID ~= WOW_PROJECT_CAMELOT then
+    return -14
+  end
+  return 3
+end
+
+-- The rightmost tab of the row: the last one Auctionator's LibAHTab added, else Blizzard's last.
+local function LastTab(host)
+  local tabs = host.Tabs
+  local last = type(tabs) == "table" and tabs[#tabs] or nil
+  local lib = type(LibStub) == "table" and LibStub("LibAHTab-1-0", true)
+  local state = type(lib) == "table" and lib.internalState
+  local extra = type(state) == "table" and state.Tabs
+  if type(extra) == "table" and extra[#extra] then
+    last = extra[#extra]
+  end
+  return last
+end
+
+local function TabActive(active)
+  if not tab then
+    return
+  end
+  for _, key in ipairs({ "Left", "Middle", "Right" }) do
+    local normal, lit = tab[key], tab[key .. "Active"]
+    if normal and lit then
+      normal:SetShown(not active)
+      lit:SetShown(active)
+    end
+  end
+  if tab.Text then
+    tab.Text:ClearAllPoints()
+    tab.Text:SetPoint("CENTER", tab, "CENTER", 0, active and -3 or 2)
+  end
+  if GameFontHighlightSmall and GameFontNormalSmall then
+    tab:SetNormalFontObject(active and GameFontHighlightSmall or GameFontNormalSmall)
+  end
+end
+
+local function CreateTab(host)
+  if tab or holder then
+    return tab
+  end
+  if host ~= AuctionHouseFrame then
+    return nil
+  end
+  holder = CreateFrame("Frame", nil, host)
+  holder:SetSize(10, 10)
+  holder.tabPadding, holder.minTabWidth = TAB_PADDING, TAB_MIN_WIDTH -- what the template's OnShow resizes with
+  local ok, made = pcall(CreateFrame, "Button", nil, holder, TAB_TEMPLATE)
+  if not ok or type(made) ~= "table" or not made.Text then
+    holder:Hide()
+    return nil
+  end
+  tab = made
+  tab:SetText("Commerce Authority")
+  if PanelTemplates_TabResize then
+    pcall(PanelTemplates_TabResize, tab, TAB_PADDING, nil, TAB_MIN_WIDTH)
+  end
+  local inset = (math.abs(TabGap()) - 3) / 2
+  tab:SetHitRectInsets(inset, inset, 0, 0)
+  TabActive(false)
+  tab:SetScript("OnClick", function()
+    if PlaySound and SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB then
+      PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
+    end
+    ns.ToggleDock()
+  end)
+  tab:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("Commerce Authority")
+    GameTooltip:AddLine(L["Opens the window beside the auction house: the crates you have to fill, your writs and the cheapest writs. Click one to search for it here."],
+      0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  tab:SetScript("OnLeave", GameTooltip_Hide)
+  return tab
+end
+
+-- After the row's last tab, each time the auction house opens (Auctionator makes its tabs when it first opens).
+local function PlaceTab(host)
+  local last = tab and LastTab(host)
+  if not last then
+    if holder then
+      holder:Hide()
+    end
+    return false
+  end
+  holder:ClearAllPoints()
+  holder:SetPoint("TOPLEFT", last, "TOPRIGHT", 0, 0)
+  tab:ClearAllPoints()
+  tab:SetPoint("TOPLEFT", holder, "TOPLEFT", TabGap(), 0)
+  holder:Show()
+  tab:Show()
+  return true
+end
+
+-- The tab's look, and the edge button (only where there is no tab) while the window is closed.
 local function UpdateButton()
+  local window = ns.Window()
+  local open = window and window:IsShown() and true or false
+  TabActive(open and dock.docked)
   if not button then
     return
   end
-  local window = ns.Window()
   local host = Host()
-  if host and not (window and window:IsShown()) then
+  if host and not open and not (holder and holder:IsVisible()) then
     button:ClearAllPoints()
     button:SetPoint("TOPLEFT", Edge(host), "TOPRIGHT", 4, -6)
     button:Show()
@@ -63,6 +179,7 @@ local function WatchWindow(window)
   -- moved by the player: their place now, and it stays open when the auction house closes
   window:HookScript("OnDragStop", function()
     dock.docked, dock.byAH = false, false
+    UpdateButton()
   end)
 end
 
@@ -80,6 +197,20 @@ function ns.DockWindow()
   window:Show()
   UpdateButton()
   return true
+end
+
+-- The tab's click: closes the window when it is open beside the auction house, else opens it there.
+function ns.ToggleDock()
+  local window = ns.Window()
+  if window and window:IsShown() and dock.docked then
+    window:Hide()
+    return false
+  end
+  return ns.DockWindow()
+end
+
+function ns.DockTab()
+  return tab
 end
 
 function ns.WindowDocked()
@@ -116,7 +247,9 @@ local function Show()
   if not Host() then
     return
   end
-  CreateButton()
+  if not PlaceTab(Host()) and not (CreateTab(Host()) and PlaceTab(Host())) then
+    CreateButton()
+  end
   local window = ns.Window()
   if CommerceAuthorityDB and CommerceAuthorityDB.auctionDock and not (window and window:IsShown()) then
     ns.DockWindow()

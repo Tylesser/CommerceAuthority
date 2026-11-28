@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1
+
+- The window no longer opens by itself with the auction house: the new **Commerce Authority** tab at the bottom of the auction house opens it beside it, and closes it again. Tick **Open beside the auction house** on the options page to have it open by itself as before.
+
 ## 1.7.0
 
 - **Delivery route**: **Route** on the Writs tab (or `/aca route`) puts waypoints on the NPCs who take your ready writs, nearest first from where you stand. With TomTom every stop gets one; otherwise the game's map pin goes on the first and chat names the rest. When no writ is ready yet, the route takes every NPC.

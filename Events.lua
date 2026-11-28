@@ -44,6 +44,11 @@ end
 local function Setup()
   CommerceAuthorityDB = CommerceAuthorityDB or {}
   ns.ApplyDefaults(CommerceAuthorityDB, ns.defaults)
+  -- 1.7.1: the window no longer opens by itself with the auction house (its tab opens it); once for everyone
+  if not CommerceAuthorityDB.dockTabSeen then
+    CommerceAuthorityDB.dockTabSeen = true
+    CommerceAuthorityDB.auctionDock = false
+  end
   PREFIX = ns.T.Prefix("Commerce Authority")
   ns.CreateOptions()
   ns.HookItemTooltips()

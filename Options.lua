@@ -56,7 +56,7 @@ function ns.CreateOptions()
     L["When more than one price addon is installed (Auctionator, TradeSkillMaster, Auctioneer), show all their prices instead of only the first."],
     "allSources")
   _, help = CreateCheck(panel, help, L["Open beside the auction house"],
-    L["When the auction house opens, the window opens beside it and closes with it. The Commerce Authority button on the auction house's edge opens it too."],
+    L["When the auction house opens, the window opens beside it too. Without this, the Commerce Authority tab at the bottom of the auction house opens and closes it."],
     "auctionDock")
   _, help = CreateCheck(panel, help, L["Writ NPCs on the map"],
     L["The world map shows the NPCs who take the writs you hold: green when one is ready, gold while it still needs its item. Hover for the writs, click for a waypoint."],

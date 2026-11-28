@@ -118,10 +118,16 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
   `A.SetBuyQuantity` twin), again after `COMMODITY_SEARCH_RESULTS_UPDATED`. Never buys.
 - `Dock.lua` (2026-11-28, the user's request for an AH tab or side panel): the window itself is the side panel.
   AUCTION_HOUSE_SHOW (a frame later) opens it docked TOPLEFT to the AH's TOPRIGHT (right of `CodexAuctionPanel`
-  when that shows there) when `auctionDock` (default on) and it isn't open; AUCTION_HOUSE_CLOSED closes it if the
-  AH opened it. A "Commerce Authority" button (parented to UIParent, only anchored to the AH) shows on that edge
-  while the window is closed. Dragging or closing undocks (`ns.RestoreWindowPosition`). No tab: the AH's tabs are
-  Blizzard's (and Auctionator's).
+  when that shows there) when `auctionDock` (default off since 1.7.1, `dockTabSeen` switched it off once for
+  everyone: the user wanted it only on request) and it isn't open; AUCTION_HOUSE_CLOSED closes it if the AH opened
+  it. The **tab** (1.7.1, `ns.DockTab`, `ns.ToggleDock`): a Button from `AuctionHouseFrameTabTemplate` in a holder
+  frame (child of the AH) anchored TOPRIGHT of the row's last tab (LibAHTab-1-0's last when Auctionator made some,
+  via `LibStub(..., true)`, else `AuctionHouseFrame.Tabs[#]`), re-anchored on every AH show, gap 3 (Forever/Retail)
+  or -14 (LibAHTab's). Never parent the tab to the AH itself: PanelTabButtonTemplate has parentArray="Tabs" and
+  would join Blizzard's list. The active look is set by hand (Left/Middle/Right vs *Active, text y -3/2):
+  PanelTemplates_SelectTab disables the tab, and a second click must close the window. Without the template or
+  a tab row (old AuctionFrame), the "Commerce Authority" button (parented to UIParent, only anchored to the AH)
+  shows on that edge while the window is closed. Dragging or closing undocks (`ns.RestoreWindowPosition`).
 - `Window.lua`: the `/aca` window (`CommerceAuthorityWindow`, in UISpecialFrames so Esc closes it); refreshes go
   through `ns.RequestRefresh` (at most twice a second, only while shown). Two tabs since 2026-11-28 (the user: writs
   and crates are not the same thing): `window.panes.writs` / `.crates` (full-window frames, parts keep window

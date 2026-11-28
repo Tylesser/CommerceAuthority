@@ -70,7 +70,7 @@ Optional: [Tylesser - Data](https://tylesser.com/tylesserdata/) fills in what th
 
 The window can be dragged anywhere. Shift-click a writ in the cheapest list to link it in chat.
 
-**Beside the auction house**: when the auction house opens, the window opens docked to its right edge and closes with it. When it's closed, the **Commerce Authority** button on the auction house's edge opens it. Drag it away to keep it where you put it. Untick **Open beside the auction house** on the options page to open it only from the button.
+**Beside the auction house**: the **Commerce Authority** tab at the bottom of the auction house (after its own tabs and Auctionator's) opens the window docked to the auction house's right edge, and a second click closes it. It also closes with the auction house. Drag it away to keep it where you put it. Tick **Open beside the auction house** on the options page to have it open by itself each time. On the old auction house of Classic Era, a **Commerce Authority** button on its edge opens it instead.
 
 Languages: English, German, French, Spanish (Spain and Mexico), Russian and Brazilian Portuguese, following your game client.
 
