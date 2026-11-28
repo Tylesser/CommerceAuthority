@@ -99,7 +99,9 @@ local function Waypoint(mapID, x, y, title, quiet)
 end
 ns.SetWaypoint = Waypoint
 
--- Puts a waypoint on a writ's delivery spot. Without a known spot, tracks the quest and opens the map.
+-- Puts a waypoint on a writ's delivery spot. Without a known spot, focuses the quest (the map shows it). Never
+-- opens the world map itself (2026-11-28): Blizzard's quest pins made while addon code drove the map stay
+-- tainted, and the game blocks them each time the map opens in combat.
 function ns.SetWritWaypoint(questID, title)
   local mapID, x, y = ns.QuestLocation(questID)
   if mapID then
@@ -108,11 +110,6 @@ function ns.SetWritWaypoint(questID, title)
   end
   if C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
     pcall(C_SuperTrack.SetSuperTrackedQuestID, questID)
-  end
-  if QuestMapFrame_OpenToQuestDetails then
-    pcall(QuestMapFrame_OpenToQuestDetails, questID)
-  elseif ToggleWorldMap then
-    ToggleWorldMap()
   end
   print(PREFIX .. L["the delivery spot for %s is marked on your world map."]:format(title or L["this writ"]))
   return false

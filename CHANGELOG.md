@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.2
+
+- A writ without a known delivery spot no longer opens the world map: its quest is focused, so it shows when you open the map. (Opening the map from an addon left the map's quest pins blocked in fights.)
+
 ## 1.7.1
 
 - The window no longer opens by itself with the auction house: the new **Commerce Authority** tab at the bottom of the auction house opens it beside it, and closes it again. Tick **Open beside the auction house** on the options page to have it open by itself as before.
