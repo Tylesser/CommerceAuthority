@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.3
+
+- Tylesser settings window: drag its bottom right corner to make it bigger, and each addon in its list shows its icon.
+
 ## 1.7.2
 
 - A writ without a known delivery spot no longer opens the world map: its quest is focused, so it shows when you open the map. (Opening the map from an addon left the map's quest pins blocked in fights.)
