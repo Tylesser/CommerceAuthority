@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.4
+
+- Tylesser settings window: each addon's row in the list shows only its icon (hover it for the name); sub-pages keep their names.
+
 ## 1.7.3
 
 - Tylesser settings window: drag its bottom right corner to make it bigger, and each addon in its list shows its icon.
