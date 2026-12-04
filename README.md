@@ -36,6 +36,7 @@ A helper for the WoW Forever crafting factions, the **Azeroth Commerce Authority
 - **Vendor marks**: at the Commerce Authority vendors, everything that costs Merchant's Favor shows "Can buy" or how much more you need, and its tooltip says how many crates that is.
 - **Learns the real numbers**: the first values come from player guides. Each time you turn in a crate or a writ, the addon remembers what it actually gave and uses that from then on. Tooltips say "(guide)" or "(a guess)" until then. Who takes each writ is known for 133 of the 150 writs; for the rest (Artisan writs) the addon remembers the NPC the first time you turn one in.
 - **Legacy talents**: when you have Performance Bonus (15% chance of double Favor from a crate) or Diplomat (+10% reputation), the estimates count them in. The addon sees which ones you have; the options page lists them.
+- **Bigger or smaller windows**: hold Alt and drag a corner of either window to change its size; Alt + right-click a corner gives it its normal size back.
 
 ## How the numbers are estimated
 

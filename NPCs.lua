@@ -343,6 +343,8 @@ local function Create()
   if UISpecialFrames then
     table.insert(UISpecialFrames, "CommerceAuthorityNPCWindow")
   end
+  -- Alt + drag a corner: bigger or smaller (after the OnShow script above: SetScript would drop the hook)
+  T.Scalable(frame, "npcs", CommerceAuthorityDB and CommerceAuthorityDB.panelScale)
 
   local search = CreateFrame("EditBox", "CommerceAuthorityNPCSearch", frame, "InputBoxTemplate")
   search:SetSize(INNER - 8, 20)

@@ -26,6 +26,7 @@ ns.defaults = {
     customers = {},         -- [writ item ID] = { NPC name, uiMapID, x, y }: who took the writ, where
   },
   factionIDs = {},          -- [Alliance/Horde] = the faction's ID, once found in the reputation list
+  panelScale = {},          -- [window id] = its Alt + drag scale (Tylesser.lua T.Scalable; nil = normal size)
 }
 
 -- Copies missing defaults into a saved table (also inside nested tables).

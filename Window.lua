@@ -434,6 +434,8 @@ local function Create()
   if UISpecialFrames then
     table.insert(UISpecialFrames, "CommerceAuthorityWindow")
   end
+  -- Alt + drag a corner: bigger or smaller (after the OnShow script above: SetScript would drop the hook)
+  T.Scalable(window, "window", CommerceAuthorityDB and CommerceAuthorityDB.panelScale)
 
   -- the two tabs and their panes (each pane covers the window; its parts keep window coordinates)
   window.panes, window.tabs = {}, {}
