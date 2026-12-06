@@ -13,15 +13,16 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
     (quests 9178-9206). Priced only, no Commerce Authority reputation.
   - WoW Forever writs 264011-264160 (150, "Craftsman's Writ: <item>", quest ID = item ID - 169800). Names from the
     SpokenQuestsAudio addon's generated item lookups; item IDs from NeedRoll's profession data and classicdb (vanilla
-    IDs: the one cached quest objective, Orange Martial Shirt, asked for item 10052 x1). `false` = not found offline
-    (Catseye Draught, Gyromatic Micro-Adjuster, Potion of Demonslaying, Draught of Detect Demon, Gnomish
-    Alarm-O-Bot), resolved in game with `GetItemInfo(name)`. Items 264201-264231 are in Auctionator data too, names
-    unknown.
+    IDs: the one cached quest objective, Orange Martial Shirt, asked for item 10052 x1). `false` = not found offline,
+    resolved in game with `GetItemInfo(name)` (none left since 2026-12-06). 2026-12-06: every writ's item checked
+    against its quest's objectives (QuestieDB 1.1.11) and Forever's item names: Forever renamed elixirs (3389 is
+    "Elixir of Lesser Defense", 8951 "Elixir of Defense"; 9224 "Potion of Demon Slaying"), so match by ID, never by
+    a classic name. Items 264201-264231 are Engineering schematics (SAF-T / EZ-Thro), not writs.
   - Writ quest = item ID - 169800, except `ns.WRIT_QUEST_EXCEPTIONS` (Elixir of Ogre's Strength 264011 -> quest
     94004; there is no quest 94211). Always go through `ns.WritQuestID` / `ns.WritForQuest`.
   - `ns.WRIT_CUSTOMERS[writItemID] = { npcName, uiMapID, x, y }`: who takes each writ. Every writ has its own
-    "customer" NPC somewhere in the world (not the trade hub; the hub's profession NPCs are vendors). 133 of 150
-    known (2026-11-24, QuestieDB 1.1.5 + two by hand); the other 17 (Artisan) are learned at the first turn-in. Rows marked "(added by hand)" must be
+    "customer" NPC somewhere in the world (not the trade hub; the hub's profession NPCs are vendors). 142 of 150
+    known (2026-12-06, QuestieDB 1.1.11 + one by hand); the other 8 (Artisan) are learned at the first turn-in. Rows marked "(added by hand)" must be
     kept when a rebuilt table is pasted. How the table is built and where the data comes from:
     `E:/Games/Wow/tools/data/README.md` (workspace, not in this repo: the repo keeps only addon data and names no
     data source, the user's choice 2026-11-20).
@@ -41,8 +42,8 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
     when loaded later). `ns.WritCustomer`: learned > WRIT_CUSTOMERS > players' data (`collected = true`, shown as
     "(players' data)"). `ns.CrateFavor`: learned > players' data (quests requiring a Sealed crate, currency 3402) >
     guide. `ns.UNREAD_CRATES`: the plain Waylaid Crate (read its label) and Waylaid Herbs (its bill from `Text`).
-  - `ns.CRATE_LEVELS`: Favor per Waylaid Crate level (Apprentice 5, Journeyman 10, Expert 15 from the guide; Artisan
-    20 is a guess), doubled for made goods (`ns.CRATE_MADE_GOODS` by category; filled "Sealed X Crate": green
+  - `ns.CRATE_LEVELS`: Favor per Waylaid Crate level (Apprentice 5, Journeyman 10, Expert 15, Artisan 20 from the
+    guides, Artisan since 2026-12-06; Elite 25 is a guess), doubled for made goods (`ns.CRATE_MADE_GOODS` by category; filled "Sealed X Crate": green
     quality). Silver =
     50 copper per Favor. Legacy talents: Performance Bonus 15% chance of double Favor, Diplomat +10% reputation.
 - `Prices.lua`: `ns.Prices(itemID)` from Auctionator (`Auctionator.API.v1`), TSM (`TSM_API.GetCustomPriceValue`
@@ -73,7 +74,9 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
   (or by the first currency event), never counted as a gain. At a writ's turn-in it also stores the dialog's NPC
   and your map position as that writ's customer (`learned.customers`, kept by "Forget what was learned").
   Stored in `CommerceAuthorityDB.learned`.
-- `Tooltip.lua`: writ, sealed writ and crate lines; TooltipDataProcessor or OnTooltipSetItem; skips compare tooltips.
+- `Tooltip.lua`: writ, sealed writ and crate lines (an empty crate also gets the Forged Delivery Receipt line,
+  2026-12-06: `ns.FORGED_RECEIPT` in Data.lua, `ns.ReceiptReputation()` in Core.lua = reputation with Diplomat and
+  whether you are Friendly; nothing at Exalted; the receipt's name from the game by item ID); TooltipDataProcessor or OnTooltipSetItem; skips compare tooltips.
 - `Quests.lua`: customers (`ns.WritCustomer`: learned first, then the built-in list; `ns.CustomerWrits`;
   `ns.HeldWrits` (writs in your bags and quest log); `ns.Deliveries` groups them by customer for the window;
   `ns.CustomerDirectory` lists every customer with all its writs for NPCs.lua), writ quests in the log

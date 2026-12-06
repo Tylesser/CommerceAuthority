@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0
+
+- Tylesser settings window: the addon list is narrower: each addon is a small square icon tile, three to a row; an addon with sub-pages (Buff Tracker's Party buffs and Dispels, ...) has a +/- in its tile's corner that shows or hides them.
+- Writs: the Elixir of Defense writ now asks for the right item (the game renamed the old one Elixir of Lesser Defense, so prices and buy lists showed the wrong potion), the Potion of Demonslaying writ knows its item, and 9 more Artisan writs know who takes them (142 of 150).
+- Crates: Artisan crates (20 Merchant's Favor, 40 for made goods) are no longer marked as a guess.
+- Crates: an empty Waylaid Crate's tooltip says it can also be turned in with a Forged Delivery Receipt (15 Merchant's Favor, from Friendly) for 50 reputation (55 with Diplomat); not shown at Exalted.
+
 ## 1.8.0
 
 - Hold **Alt** and drag a corner of the Commerce Authority or the NPCs window to make it bigger or smaller. Alt + right-click a corner gives it its normal size back; each window keeps its size.

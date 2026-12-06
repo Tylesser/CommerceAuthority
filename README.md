@@ -12,7 +12,7 @@ A helper for the WoW Forever crafting factions, the **Azeroth Commerce Authority
   - the total with the writ's own price, and what that comes to per 100 reputation,
   - **who takes it**: each writ goes to its own NPC somewhere in the world ("Deliver to Kzixx, Duskwood (81.8, 19.8)"), and the other writs that NPC takes, marked when you have them, so you can collect them all and deliver them in one trip.
 - Sealed writs (Sealed Journeyman's, Expert's and Artisan's Writ) show the reputation of the writ they open into.
-- **Crate tooltips**: Waylaid Crates show the Merchant's Favor and silver they give when filled and turned in, and **the cheapest way to fill them**: each crate takes one stack of one item from its list (like 20 Iron Ore or 10 Silver Ore), priced from your auction addon, and whether your bags already hold enough. With the crate's own price you see what each Favor costs.
+- **Crate tooltips**: Waylaid Crates show the Merchant's Favor and silver they give when filled and turned in, and **the cheapest way to fill them**: each crate takes one stack of one item from its list (like 20 Iron Ore or 10 Silver Ore), priced from your auction addon, and whether your bags already hold enough. With the crate's own price you see what each Favor costs. They also remind you that from Friendly an empty crate with a Forged Delivery Receipt (15 Favor) turns in for 50 reputation.
 - **The window** (`/aca`), in three tabs: **Writs**, **Crates** and **Characters**. The tab you used last opens next time.
 - **Writs** tab:
   - your standing, with the reputation your bags would add shown on the bar,

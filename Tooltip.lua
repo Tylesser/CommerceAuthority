@@ -226,6 +226,13 @@ function ns.CrateTooltipLines(itemID, name)
       Add("  " .. L["Crate + fill: %s, %s per Favor"]:format(ns.Money(crateCost + cheapest),
         ns.Money((crateCost + cheapest) / favor)), GREEN)
     end
+    -- or empty with a Forged Delivery Receipt (from Friendly; not at Exalted)
+    local rep, canBuy = ns.ReceiptReputation()
+    if rep then
+      local receipt = ns.ItemName(ns.FORGED_RECEIPT.item) or ns.FORGED_RECEIPT.name
+      local text = canBuy and L["Or empty, with a %s (%s Merchant's Favor): %s reputation"] or L["From Friendly: empty, with a %s (%s Merchant's Favor), %s reputation"]
+      Add("  " .. text:format(receipt, ns.Number(ns.FORGED_RECEIPT.favor), ns.Number(rep)), GREY, true)
+    end
   end
   return lines
 end
