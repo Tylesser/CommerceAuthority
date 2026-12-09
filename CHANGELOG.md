@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.0
+
+- Blizzard's writ hotfix of December 8: writs give 175 / 225 / 300 reputation (Journeyman / Expert / Artisan), each writ can be turned in only once (they were daily), and Expert writs need level 20, Artisan writs level 35. Tooltips, the cheapest lists and the costs per 100 reputation use the new amounts; the amounts your turn-ins taught before the hotfix are forgotten once. Writ NPCs shows "done" and "needs level 20 / 35", and **Not done yet** replaces Not done today. The cheapest lists leave out writs you have turned in or can't turn in yet.
+- Writ tooltips show the gold a writ pays when turned in (up to 1g / 2g 50s / 6g since the hotfix), and say when you have turned it in already or need a higher level for it.
+- The trade hub's two new quests after "Shipping Label" show as the last line of **Next standings**: "You're Hired!" (stock 3 more crates: 3,000 reputation, 25 Favor) and then "Special Deliveries" (3 writs, counting the ones you turned in since the hotfix: 4,000 reputation, 30 Favor). While a quest is in your log, the line counts what is left from its objective. The game has no data on these quests yet: the Alliance's are built in, the Horde's are learned when Dokimi shows them to you (until then the line says "(if not done yet)").
+- **All NPCs** now opens the Writ NPCs list on top of the main window, like a page laid over it (same corner, drawn above it, moving with it). Opened on its own with `/aca npcs` it still uses its own place.
+
 ## 1.10.0
 
 - Commerce Authority's windows (the main window, All NPCs) and the Tylesser settings window work with a controller in gamepad mode: the cursor moves into a window when it opens and B closes it.

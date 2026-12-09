@@ -91,8 +91,12 @@ local function WritState(writID, held)
     return mine.questID and ("|cffffd100" .. L["yours, needs the item"] .. "|r")
       or ("|cffffffff" .. L["yours, not opened"] .. "|r")
   end
-  if ns.WritDoneToday(writID) then
-    return "|cff999999" .. L["done today"] .. "|r"
+  if ns.WritDone(writID) then
+    return "|cff999999" .. L["done"] .. "|r"
+  end
+  local need, can = ns.WritLevel(writID)
+  if not can then
+    return "|cff999999" .. L["needs level %d"]:format(need) .. "|r"
   end
   local total = ns.WritCost(writID)
   return total and ("|cff999999%s|r"):format(ns.Money(total)) or ("|cff666666" .. L["no AH price"] .. "|r")
@@ -398,7 +402,7 @@ local function Create()
   end)
   ns.FitCheck(mine)
   frame.mine = mine
-  local notDone = T.Check(frame, L["Not done today"], "GameFontHighlightSmall")
+  local notDone = T.Check(frame, L["Not done yet"], "GameFontHighlightSmall")
   notDone:SetPoint("LEFT", mine.label or mine.Text or mine, "RIGHT", 8, 0)
   notDone:SetScript("OnClick", function(self)
     CommerceAuthorityDB.npcNotDone = self:GetChecked() and true or false
@@ -407,8 +411,8 @@ local function Create()
   end)
   notDone:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(L["Not done today"])
-    GameTooltip:AddLine(L["Every writ can be turned in once a day: show only the ones you haven't turned in since the daily reset."], 1, 1, 1, true)
+    GameTooltip:AddLine(L["Not done yet"])
+    GameTooltip:AddLine(L["Every writ can be turned in once: show only the ones you haven't turned in yet."], 1, 1, 1, true)
     GameTooltip:Show()
   end)
   notDone:SetScript("OnLeave", function()
@@ -561,11 +565,45 @@ function ns.RefreshNPCWindow(keep)
   end
 end
 
+-- Over the main window (2026-12-09, the user's "when All NPCs is clicked show the new page on top of the old one"):
+-- opened while the main window shows, the list lies on it like a page laid on top: the same top-left corner,
+-- drawn above it, moving with it. Opened alone (/aca npcs) it keeps its own saved place. Dragged off the main
+-- window, that place is saved; the next opening from the main window lays it on top again.
+local function PlaceWindow()
+  local main = ns.Window and ns.Window()
+  frame:ClearAllPoints()
+  if main and main:IsShown() then
+    frame:SetPoint("TOPLEFT", main, "TOPLEFT", 0, 0)
+    frame:SetFrameStrata(main:GetFrameStrata())
+    frame:SetFrameLevel(main:GetFrameLevel() + 40)
+    return
+  end
+  local position = CommerceAuthorityDB and CommerceAuthorityDB.npcPosition
+  if type(position) == "table" and position[1] then
+    frame:SetPoint(position[1], UIParent, position[2], position[3], position[4])
+  else
+    frame:SetPoint("CENTER", UIParent, "CENTER", 420, 40)
+  end
+end
+ns.PlaceNPCWindow = function()
+  if frame then
+    PlaceWindow()
+  end
+end
+
 function ns.ToggleNPCWindow()
   if not frame then
     Create()
   end
-  frame:SetShown(not frame:IsShown())
+  if frame:IsShown() then
+    frame:Hide()
+    return
+  end
+  PlaceWindow()
+  frame:Show()
+  if frame.Raise then
+    frame:Raise()
+  end
 end
 
 function ns.NPCWindowShown()

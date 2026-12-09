@@ -94,6 +94,18 @@ function ns.WritTooltipLines(writID)
     Add("  " .. L["With the writ (%s): %s, %s per 100 reputation"]:format(ns.Money(writPrice), ns.Money(total),
       ns.Money(per100)), GREEN)
   end
+  local tier = ns.WritTier(writID)
+  if tier and tier.gold then
+    Add("  " .. L["Pays up to %s when turned in"]:format(ns.Money(tier.gold)), WHITE)
+  end
+  if ns.WritDone(writID) then
+    Add("  " .. L["Already turned in: each writ can be turned in only once."], GREY)
+  else
+    local need, can = ns.WritLevel(writID)
+    if not can then
+      Add("  " .. L["Needs level %d to turn in."]:format(need), GREY)
+    end
+  end
   ns.CustomerTooltipLines(writID, Add)
   return lines
 end

@@ -9,7 +9,7 @@ eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 
 -- Events registered after setup; pcall because not every client has every event.
 local EVENTS = {
-  "QUEST_COMPLETE", "QUEST_TURNED_IN", "CURRENCY_DISPLAY_UPDATE", "CHAT_MSG_COMBAT_FACTION_CHANGE",
+  "QUEST_COMPLETE", "QUEST_DETAIL", "QUEST_TURNED_IN", "CURRENCY_DISPLAY_UPDATE", "CHAT_MSG_COMBAT_FACTION_CHANGE",
   "BAG_UPDATE_DELAYED", "UPDATE_FACTION", "QUEST_LOG_UPDATE", "SKILL_LINES_CHANGED", "SPELLS_CHANGED",
   "TRAIT_CONFIG_UPDATED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "PLAYER_LOGOUT",
 }
@@ -44,6 +44,12 @@ end
 local function Setup()
   CommerceAuthorityDB = CommerceAuthorityDB or {}
   ns.ApplyDefaults(CommerceAuthorityDB, ns.defaults)
+  -- Blizzard's hotfix of 2026-12-08 raised writ reputation (75 / 125 / 200 -> 175 / 225 / 300): what turn-ins
+  -- taught before it is stale, so it is forgotten once
+  if (CommerceAuthorityDB.writRepVersion or 1) < 2 then
+    CommerceAuthorityDB.learned.writs = {}
+    CommerceAuthorityDB.writRepVersion = 2
+  end
   -- 1.7.1: the window no longer opens by itself with the auction house (its tab opens it); once for everyone
   if not CommerceAuthorityDB.dockTabSeen then
     CommerceAuthorityDB.dockTabSeen = true
@@ -78,7 +84,10 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
       C_Timer.After(6, function() ns.SaveCharacter() end)
     end
   elseif event == "QUEST_COMPLETE" then
+    ns.NoteHubQuest()
     ns.OnQuestComplete()
+  elseif event == "QUEST_DETAIL" then
+    ns.NoteHubQuest()
   elseif event == "QUEST_TURNED_IN" then
     ns.OnQuestTurnedIn((...))
   elseif event == "CURRENCY_DISPLAY_UPDATE" then

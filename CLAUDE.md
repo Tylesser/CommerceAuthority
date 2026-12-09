@@ -177,3 +177,11 @@ Tests: `tools/harness/ca_test.lua` (`node run.js ca_test.lua E:/Games/Wow/Addons
   route's distances) and whether Auctionator's `RegisterForDBUpdate` fires after a scan for the crate alert.
 - Customers: whether the table's NPCs and spots are right, and whether `UnitName("npc")` and the player's map
   position at QUEST_COMPLETE give the customer (learned per writ in `learned.customers`).
+- Blizzard's writ hotfix (2026-12-08): `WRIT_TIERS` rep 175 / 225 / 300, `level` 1 / 20 / 35, `gold` (most a turn-in
+  pays); writs are one-time (`ns.WritDone`, `ns.WritLevel`, cheapest lists skip done / too-high writs); learned writ
+  reputation from before it was dropped once (`writRepVersion` 2). The trade hub's new quests ("You're Hired!",
+  "Special Deliveries") have no IDs in any game file or quest database yet: `ns.NoteHubQuest` (QUEST_DETAIL /
+  QUEST_COMPLETE) learns them at `HUB_QUEST_GIVERS` by NPC ID (a choice of rewards = Special Deliveries) into
+  `learned.hubQuests[faction]`, seeded from `HUB_QUEST_IDS` (Alliance You're Hired! 100360, Special Deliveries
+  100362, from the user's Tylesser - Collector file; add Horde's when a Collector file has them); `ns.HubQuestText` is Next standings' last
+  line (progress from the quest's first objective while it is in the log). Untested in game. Codex's twin is the same.

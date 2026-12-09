@@ -5,11 +5,12 @@ A helper for the WoW Forever crafting factions, the **Azeroth Commerce Authority
 ## Features
 
 - **Writ tooltips**: hover a Craftsman's Writ, in your bags or in an auction house search, to see:
-  - the reputation it gives (Journeyman 75, Expert 125, Artisan 200),
+  - the reputation it gives (Journeyman 175, Expert 225, Artisan 300, since Blizzard's hotfix of December 8),
   - what it asks for and which profession makes it, like "Needs 1 Black Mageweave Vest (Tailoring, yours)",
   - that item's auction price from every price addon you have (Auctionator, TradeSkillMaster, Auctioneer),
   - your crafting cost, if Tylesser - Auctionator Profit Sort knows the recipe,
   - the total with the writ's own price, and what that comes to per 100 reputation,
+  - the gold the writ pays when turned in, and whether you have turned it in already (each writ only once) or need a higher level,
   - **who takes it**: each writ goes to its own NPC somewhere in the world ("Deliver to Kzixx, Duskwood (81.8, 19.8)"), and the other writs that NPC takes, marked when you have them, so you can collect them all and deliver them in one trip.
 - Sealed writs (Sealed Journeyman's, Expert's and Artisan's Writ) show the reputation of the writ they open into.
 - **Crate tooltips**: Waylaid Crates show the Merchant's Favor and silver they give when filled and turned in, and **the cheapest way to fill them**: each crate takes one stack of one item from its list (like 20 Iron Ore or 10 Silver Ore), priced from your auction addon, and whether your bags already hold enough. With the crate's own price you see what each Favor costs. They also remind you that from Friendly an empty crate with a Forged Delivery Receipt (15 Favor) turns in for 50 reputation.
@@ -19,6 +20,7 @@ A helper for the WoW Forever crafting factions, the **Azeroth Commerce Authority
   - the writs in your bags and the reputation they give,
   - **Deliveries**: the writs you hold (opened or not), grouped by the NPC who takes them, with how many are ready. Hover a row to see each writ and what else that NPC takes; **Way** puts a waypoint on the NPC (TomTom when installed, else the game's own map pin),
   - how much reputation each next standing needs, and how many writs that is,
+  - the trade hub's next quest after "Shipping Label" ("You're Hired!", then "Special Deliveries" with the writs you have turned in so far), learned when Dokimi or Marcy Baker shows it to you,
   - the **cheapest reputation** on the auction house: writs sorted by cost per 100 reputation (writ + the item it asks for, or your crafting cost when that's cheaper). Tick **Only my professions** to see only writs you can craft for. The **By writ** button switches the ranking to **By NPC** (what buying all the priced writs an NPC takes costs per 100 reputation; writs you already hold aren't bought again) and **By zone** (the same for all the NPCs of a zone, so one trip around the zone delivers them all). Each row shows the total and the cost per 100 reputation. Hover a row for its NPCs, writs and prices; click it to put them all on the buy list; **Way** points you to the NPC, or to every NPC of the zone with TomTom (without TomTom: the first, the rest listed in chat),
   - **Buy list**: makes the Auctionator shopping list "Commerce Authority" with the cheapest writs for the reputation you still need to your next standing (**By NPC** or **By zone**: every priced writ of the top NPC or zone), and the items they ask for (or their materials, for items cheaper to craft).
 - **Crates** tab:
@@ -31,7 +33,7 @@ A helper for the WoW Forever crafting factions, the **Azeroth Commerce Authority
 - **Delivery route**: **Route** on the Writs tab (`/aca route`) puts waypoints on the NPCs who take your ready writs, nearest first from where you stand. With TomTom every stop gets one; otherwise the game's map pin goes on the first and chat names the rest. When no writ is ready yet, the route takes every NPC.
 - **Writ NPCs on the map**: the world map shows the NPCs who take the writs you hold, on zone and continent maps: green when one is ready, gold while it still needs its item. Hover a pin for the writs, click it for a waypoint. Untick **Writ NPCs on the map** on the options page to hide them.
 - **Crate price alert** (off until you switch it on): tick **Tell me when a crate is cheap** on the options page and type an amount (like 50s or 1g 20s). Every crate whose price plus its cheapest fill is at or under it gets a chat line, once per crate each session, after a scan or a search; with a sound if you like.
-- **Writ NPCs** (`/aca npcs`, or **All NPCs** in the window): every NPC who takes writs, grouped by continent and zone, with all the writs it takes and which of them you have (ready, needs the item, not opened) or what each costs on the auction house. Zone and NPC lines show how many writs are yours and what buying the rest costs ("+" when some have no auction price yet). Zones and NPCs you hold writs for come first; **Way** puts a waypoint on an NPC or on every NPC of a zone, and the search box finds an NPC, zone or writ. Writs whose NPC isn't known yet are listed at the end. A ready writ you haven't opened (your bags hold what it asks for) gets a **Start** button there and in your Deliveries: it opens the writ's quest.
+- **Writ NPCs** (`/aca npcs`, or **All NPCs** in the window, which lays the list over the window like a page on top): every NPC who takes writs, grouped by continent and zone, with all the writs it takes and which of them you have (ready, needs the item, not opened) or what each costs on the auction house ("done" once turned in: each writ can be turned in only once; "needs level 20" or 35 for Expert and Artisan writs above your level). **Not done yet** hides the ones you have turned in. Zone and NPC lines show how many writs are yours and what buying the rest costs ("+" when some have no auction price yet). Zones and NPCs you hold writs for come first; **Way** puts a waypoint on an NPC or on every NPC of a zone, and the search box finds an NPC, zone or writ. Writs whose NPC isn't known yet are listed at the end. A ready writ you haven't opened (your bags hold what it asks for) gets a **Start** button there and in your Deliveries: it opens the writ's quest.
 - **Search the auction house with a click**: while the auction house is open, click a writ, an NPC or a zone (in the cheapest list or in Writ NPCs) to search for those writs (the ones you don't have yet) and the items they ask for, or the items' materials when crafting them is cheaper (from Profit Sort). With Auctionator all of them at once in its Shopping tab; without it the game's search box takes the first.
 - **Vendor marks**: at the Commerce Authority vendors, everything that costs Merchant's Favor shows "Can buy" or how much more you need, and its tooltip says how many crates that is.
 - **Learns the real numbers**: the first values come from player guides. Each time you turn in a crate or a writ, the addon remembers what it actually gave and uses that from then on. Tooltips say "(guide)" or "(a guess)" until then. Who takes each writ is known for 133 of the 150 writs; for the rest (Artisan writs) the addon remembers the NPC the first time you turn one in.
@@ -42,7 +44,7 @@ A helper for the WoW Forever crafting factions, the **Azeroth Commerce Authority
 
 | | Reputation or Favor |
 | --- | --- |
-| Journeyman / Expert / Artisan writ | 75 / 125 / 200 reputation |
+| Journeyman / Expert / Artisan writ | 175 / 225 / 300 reputation (each writ once; Expert needs level 20, Artisan level 35) |
 | Apprentice crate | 5 Favor (raw goods) or 10 (made goods: fabrics, ingots, parts) |
 | Journeyman crate | 10 or 20 Favor |
 | Expert crate | 15 or 30 Favor |

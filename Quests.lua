@@ -299,8 +299,9 @@ end
 -- writs come first, then by name.
 -- `search` (lower case) keeps NPCs whose name or zone matches, or their matching writs. NPCs you hold writs
 -- for come first (most first), then by zone and name.
--- Whether you turned the writ in today: every writ is a daily quest, flagged completed until the daily reset.
-function ns.WritDoneToday(writID)
+-- Whether you turned the writ in: every writ is a one-time quest since Blizzard's hotfix of 2026-12-08 (they were
+-- daily), flagged completed for good once turned in.
+function ns.WritDone(writID)
   local questID = ns.WritQuestID(writID)
   local flagged = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
   if not (questID and flagged) then
@@ -310,8 +311,185 @@ function ns.WritDoneToday(writID)
   return ok and done == true
 end
 
+ns.WritDoneToday = ns.WritDone -- (the old name)
+
+-- How many writs you have turned in: one-time quests since the hotfix of 2026-12-08, so every flagged one counts
+-- (Special Deliveries counts writs fulfilled since the hotfix).
+function ns.WritsTurnedIn()
+  local count = 0
+  for writID = ns.FOREVER_WRIT_FIRST, ns.FOREVER_WRIT_LAST do
+    if ns.WRITS[writID] and ns.WritDone(writID) then
+      count = count + 1
+    end
+  end
+  return count
+end
+
+local function Flagged(questID)
+  local flagged = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
+  if not (questID and flagged) then
+    return false
+  end
+  local ok, done = pcall(flagged, questID)
+  return ok and done == true
+end
+
+local function InLog(questID)
+  local index = questID and C_QuestLog and C_QuestLog.GetLogIndexForQuestID
+  if not index then
+    return false
+  end
+  local ok, logIndex = pcall(index, questID)
+  return ok and type(logIndex) == "number" and logIndex > 0
+end
+
+-- The NPC ID of a unit, or nil (its GUID can be secret).
+local function NpcID(unit)
+  local guid = UnitGUID and UnitGUID(unit)
+  if guid == nil or Secret(guid) then
+    return nil
+  end
+  local kind, _, _, _, _, id = strsplit("-", guid)
+  if kind ~= "Creature" then
+    return nil
+  end
+  return tonumber(id)
+end
+
+-- learned.hubQuests[Alliance/Horde] = { hired = questID, deliveries = questID }
+local function HubStore()
+  local db = CommerceAuthorityDB
+  if not (db and db.learned) then
+    return nil
+  end
+  db.learned.hubQuests = db.learned.hubQuests or {}
+  local faction = UnitFactionGroup and UnitFactionGroup("player")
+  if type(faction) ~= "string" or Secret(faction) or faction == "" then
+    faction = "any"
+  end
+  local store = db.learned.hubQuests[faction] or {}
+  db.learned.hubQuests[faction] = store
+  for key, questID in pairs(ns.HUB_QUEST_IDS[faction] or {}) do
+    store[key] = store[key] or questID
+  end
+  return store
+end
+
+-- How much of a quest's first objective is done while it is in your log ("1/3 Waylaid Crates delivered"), or nil.
+local function Fulfilled(questID)
+  local objectives = questID and C_QuestLog and C_QuestLog.GetQuestObjectives
+  if not objectives then
+    return nil
+  end
+  local ok, list = pcall(objectives, questID)
+  local first = ok and type(list) == "table" and list[1]
+  local done = first and first.numFulfilled
+  if type(done) ~= "number" or Secret(done) then
+    return nil
+  end
+  return done
+end
+ns.HubStore = HubStore
+
+-- QUEST_DETAIL / QUEST_COMPLETE: a quest the trade hub's quest givers show that isn't Shipping Label or a writ is one
+-- of the two new ones; the one offering a choice of rewards (three Sealed Writs) is Special Deliveries.
+function ns.NoteHubQuest()
+  if not ns.HUB_QUEST_GIVERS[NpcID("npc") or 0] then
+    return
+  end
+  local questID = GetQuestID and GetQuestID()
+  if type(questID) ~= "number" or Secret(questID) or questID <= 0 then
+    return
+  end
+  for _, label in ipairs(ns.SHIPPING_LABEL_QUESTS) do
+    if label == questID then
+      return
+    end
+  end
+  if ns.WRITS[ns.WritForQuest(questID) or 0] then
+    return
+  end
+  local store = HubStore()
+  if not store or store.hired == questID or store.deliveries == questID then
+    return
+  end
+  local choices = GetNumQuestChoices and GetNumQuestChoices() or 0
+  if type(choices) == "number" and not Secret(choices) and choices > 1 then
+    store.deliveries = store.deliveries or questID
+  else
+    store.hired = store.hired or questID
+  end
+end
+
+-- The trade hub quest to tell you about next: nil (Shipping Label not done, or both done), else { key, info, questID,
+-- active (in your quest log), known (its quest ID learned), have (Special Deliveries: writs counted so far) }.
+function ns.NextHubQuest()
+  local labelDone = false
+  for _, label in ipairs(ns.SHIPPING_LABEL_QUESTS) do
+    labelDone = labelDone or Flagged(label)
+  end
+  if not labelDone then
+    return nil
+  end
+  local store = HubStore() or {}
+  if store.deliveries and Flagged(store.deliveries) then
+    return nil
+  end
+  -- You're Hired! is done when the game says so; with its ID unknown, Special Deliveries (which needs it) known,
+  -- in the log or done counts as done
+  local hiredDone = (store.hired and Flagged(store.hired))
+    or (store.deliveries and (InLog(store.deliveries) or Flagged(store.deliveries)))
+    or (not store.hired and store.deliveries ~= nil)
+  if not hiredDone then
+    local active = InLog(store.hired)
+    return { key = "hired", info = ns.HUB_QUESTS.hired, questID = store.hired, active = active,
+      known = store.hired ~= nil, have = active and Fulfilled(store.hired) or 0 }
+  end
+  local info = ns.HUB_QUESTS.deliveries
+  local active = InLog(store.deliveries)
+  local have = active and Fulfilled(store.deliveries) or ns.WritsTurnedIn()
+  return { key = "deliveries", info = info, questID = store.deliveries, active = active,
+    known = store.deliveries ~= nil, have = math.min(have, info.need) }
+end
+
+-- One line for the window: "You're Hired!: stock 3 more crates, +3,000 reputation and 25 Favor" (the title from the
+-- game once the quest ID is known), nil when there is nothing to tell.
+function ns.HubQuestText()
+  local quest = ns.NextHubQuest()
+  if not quest then
+    return nil
+  end
+  local title = quest.questID and C_QuestLog and C_QuestLog.GetTitleForQuestID
+    and C_QuestLog.GetTitleForQuestID(quest.questID)
+  if type(title) ~= "string" or Secret(title) or title == "" then
+    title = L["Trade hub quest"]
+  end
+  local text
+  if quest.key == "hired" then
+    text = L["%s: stock %d more crates, +%s reputation and %d Favor"]:format(title,
+      math.max(quest.info.need - quest.have, 0),
+      ns.Number(quest.info.rep), quest.info.favor)
+  else
+    text = L["%s: %d of %d writs, +%s reputation and %d Favor"]:format(title, quest.have, quest.info.need,
+      ns.Number(quest.info.rep), quest.info.favor)
+  end
+  if not quest.known then
+    text = text .. " " .. L["(if not done yet)"]
+  end
+  return text
+end
+
+-- The level a writ needs to be turned in (its tier's, since the hotfix of 2026-12-08), and whether you have it.
+function ns.WritLevel(writID)
+  local tier = ns.WritTier(writID)
+  local need = tier and tier.level or 1
+  local ok, level = pcall(UnitLevel, "player")
+  local have = ok and type(level) == "number" and level or nil
+  return need, have == nil or have >= need
+end
+
 -- `options` (the Writ NPCs window's filters): { tier = "Journeyman" / "Expert" / "Artisan" (nil: every level),
--- mine = true (only writs your crafting professions make), notDone = true (only writs not turned in today) }.
+-- mine = true (only writs your crafting professions make), notDone = true (only writs not turned in yet) }.
 -- The continent a zone lies on: its map ID and name (the Writ NPCs window groups its zones under them, the user's
 -- request 2026-11-24). Walks C_Map.GetMapInfo's parents up to the continent (Enum.UIMapType.Continent); the
 -- classic zones' continents are known too while the map data isn't there.
@@ -349,7 +527,7 @@ function ns.CustomerDirectory(counts, search, options)
     if options and options.tier and not (tier and tier.name == options.tier) then
       return false
     end
-    if options and options.notDone and ns.WritDoneToday(writID) then
+    if options and options.notDone and ns.WritDone(writID) then
       return false
     end
     return not mine or mine[ns.WritProfession(writID) or ""] ~= nil

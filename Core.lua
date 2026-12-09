@@ -18,12 +18,13 @@ ns.defaults = {
   characters = {},          -- ["Realm-Name"] = what each character has (Characters.lua)
   npcTier = nil,            -- the Writ NPCs window: only this writ level ("Journeyman", "Expert", "Artisan")
   npcMine = false,          -- the Writ NPCs window: only writs your professions make
-  npcNotDone = false,       -- the Writ NPCs window: only writs not turned in today
+  npcNotDone = false,       -- the Writ NPCs window: only writs not turned in yet
   npcFolded = {},           -- the Writ NPCs window: folded zones ([uiMapID] = true, unknown = true)
   learned = {
     crates = {},            -- [level .. " raw"/" made"] = { n, total, min, max, last, values }: Favor per turn-in
     writs = {},             -- [writ quest ID] = { n, total, min, max, last, values }: reputation per turn-in
     customers = {},         -- [writ item ID] = { NPC name, uiMapID, x, y }: who took the writ, where
+    hubQuests = {},         -- [Alliance/Horde] = { hired, deliveries }: the trade hub quests' IDs (Quests.lua)
   },
   factionIDs = {},          -- [Alliance/Horde] = the faction's ID, once found in the reputation list
   panelScale = {},          -- [window id] = its Alt + drag scale (Tylesser.lua T.Scalable; nil = normal size)
@@ -795,7 +796,8 @@ function ns.CheapestWrits(max)
     local list = {}
     for writID = ns.FOREVER_WRIT_FIRST, ns.FOREVER_WRIT_LAST do
       local profession = ns.WritProfession(writID)
-      if ns.WRITS[writID] and (not mine or mine[profession]) then
+      -- only writs you can still turn in: not done (one-time since 2026-12-08) and not above your level
+      if ns.WRITS[writID] and (not mine or mine[profession]) and not ns.WritDone(writID) and select(2, ns.WritLevel(writID)) then
         local total, per100 = ns.WritCost(writID)
         if total then
           list[#list + 1] = { writID = writID, total = total, per100 = per100, rep = (ns.WritReputation(writID)),
