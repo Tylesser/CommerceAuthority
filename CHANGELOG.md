@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.0
+
+- Themes: pick one of eight looks (Runestone, Hearthwood, Classic, Slate, Dusk, Obsidian, Onyx, Bronze) with **Theme** at the top of the Tylesser settings window. One theme for every Tylesser addon, the same as Codex's when Codex is installed; it shows after a reload.
+
 ## 1.11.0
 
 - Blizzard's writ hotfix of December 8: writs give 175 / 225 / 300 reputation (Journeyman / Expert / Artisan), each writ can be turned in only once (they were daily), and Expert writs need level 20, Artisan writs level 35. Tooltips, the cheapest lists and the costs per 100 reputation use the new amounts; the amounts your turn-ins taught before the hotfix are forgotten once. Writ NPCs shows "done" and "needs level 20 / 35", and **Not done yet** replaces Not done today. The cheapest lists leave out writs you have turned in or can't turn in yet.

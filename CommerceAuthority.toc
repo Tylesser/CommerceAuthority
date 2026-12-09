@@ -3,7 +3,7 @@
 ## Notes: Craftsman's Writs and Waylaid Crates for the Azeroth Commerce Authority and Durotar Supply and Logistics: auction prices, reputation, Merchant's Favor and the cheapest writs to buy.
 ## Author: Tylesser
 ## Version: @project-version@
-## SavedVariables: CommerceAuthorityDB
+## SavedVariables: CommerceAuthorityDB, TylesserTheme
 ## OptionalDeps: Auctionator, TradeSkillMaster, Auc-Advanced, ProfitSort
 ## IconTexture: Interface\AddOns\CommerceAuthority\Media\Icon
 ## X-License: MIT
