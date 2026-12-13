@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.0
+
+- Crates tab: a **Cheapest / Per Favor** button sorts the crate ranking by the total cost or by what each Merchant's Favor costs, so the most Favor for your gold comes first. The Buy list takes the first crate of the order you chose.
+
 ## 1.12.1
 
 - The Tylesser settings window lists the addons in one column, each with its icon and name.

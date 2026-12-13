@@ -26,6 +26,20 @@ local MODE_HELP = {
   npc = L["The NPCs who take writs, by what buying all their priced writs costs per 100 reputation: one shopping list, one trip."],
   zone = L["Zones, by what buying all the priced writs their NPCs take costs per 100 reputation: one shopping list, one trip around the zone."],
 }
+-- the crate ranking's order, switched by one button (ns.CrateSort)
+local SORT_LABELS = { total = L["Cheapest"], favor = L["Per Favor"] }
+local SORT_HELP = {
+  total = L["Crates by what turning one in costs (the crate and its cheapest fill), cheapest first."],
+  favor = L["Crates by what each Merchant's Favor costs (the crate and its cheapest fill over the Favor it gives): the most Favor for your gold first."],
+}
+local SORT_HINT = {
+  total = L["Crate price + its cheapest fill, cheapest first"],
+  favor = L["Crate price + cheapest fill, least per Favor first"],
+}
+local SORT_HINT_SCROLL = {
+  total = L["Crate price + its cheapest fill, cheapest first (%d-%d of %d, scroll for more)"],
+  favor = L["Crate price + cheapest fill, least per Favor first (%d-%d of %d, scroll for more)"],
+}
 local crateOffset = 0 -- the crate ranking scrolls (with the mouse wheel)
 local charOffset = 0 -- so does the character list
 local window
@@ -657,12 +671,33 @@ local function Create()
   window.noFills:SetPoint("TOPLEFT", PAD + 2, -170)
   window.noFills:SetPoint("RIGHT", -PAD, 0)
 
-  PaneHeading(crates, -266, L["Cheapest Merchant's Favor"])
+  local rankHeading = PaneHeading(crates, -266, L["Cheapest Merchant's Favor"])
+  rankHeading:SetWidth(INNER - 92) -- (room for the sort button)
+  local sort = T.Button(crates, 86, 18, SORT_LABELS[ns.CrateSort()])
+  sort:SetPoint("TOPRIGHT", -PAD, -262)
+  sort:SetScript("OnClick", function(self)
+    ns.SetCrateSort(ns.CrateSort() == "favor" and "total" or "favor")
+    self:SetText(SORT_LABELS[ns.CrateSort()])
+    crateOffset = 0
+    ns.RefreshWindow()
+    if GameTooltip.IsOwned and GameTooltip:IsOwned(self) then
+      self:GetScript("OnEnter")(self) -- the tooltip follows the new order
+    end
+  end)
+  sort:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(SORT_LABELS[ns.CrateSort()])
+    GameTooltip:AddLine(SORT_HELP[ns.CrateSort()], 1, 1, 1, true)
+    GameTooltip:AddLine(L["Click to switch: cheapest, per Favor."], 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+  end)
+  sort:SetScript("OnLeave", HideTooltip)
+  window.crateSort = sort
   window.rankHint = Text(crates, "GameFontDisableSmall")
   window.rankHint:SetPoint("TOPLEFT", PAD + 2, -288)
   window.rankHint:SetPoint("RIGHT", -PAD - 104, 0)
   window.rankHint:SetWordWrap(false)
-  window.rankHint:SetText(L["Crate price + its cheapest fill, cheapest first"])
+  window.rankHint:SetText(SORT_HINT[ns.CrateSort()])
   local rankBuy = T.Button(crates, 96, 20, L["Buy list"])
   rankBuy:SetPoint("TOPRIGHT", -PAD, -283)
   rankBuy:SetScript("OnClick", function()
@@ -672,7 +707,7 @@ local function Create()
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(L["Buy list"])
     local entry = ns.CheapestCrates(1)[1]
-    GameTooltip:AddLine(L["Makes the Auctionator shopping list \"%s\" with the cheapest crate and what fills it. Click a crate's row for that crate."]:format(ns.SHOPPING_LIST), 1, 1, 1, true)
+    GameTooltip:AddLine(L["Makes the Auctionator shopping list \"%s\" with the list's first crate and what fills it. Click a crate's row for that crate."]:format(ns.SHOPPING_LIST), 1, 1, 1, true)
     if entry then
       GameTooltip:AddLine(L["%s: about %s for %s Favor"]:format(entry.name, ns.Money(entry.total),
         ns.Number(entry.favor)), 0.25, 1, 0.25)
@@ -999,12 +1034,12 @@ local function CrateRanking()
       row:Hide()
     end
   end
+  local sort = ns.CrateSort()
+  window.rankHint:SetText(#crates > RANK_ROWS
+    and SORT_HINT_SCROLL[sort]:format(crateOffset + 1, math.min(crateOffset + RANK_ROWS, #crates), #crates)
+    or SORT_HINT[sort])
   if #crates > 0 then
     window.rankEmpty:SetText("")
-    window.rankHint:SetText(#crates > RANK_ROWS
-      and L["Crate price + its cheapest fill, cheapest first (%d-%d of %d, scroll for more)"]:format(crateOffset + 1,
-        math.min(crateOffset + RANK_ROWS, #crates), #crates)
-      or L["Crate price + its cheapest fill, cheapest first"])
   elseif #ns.PriceSourceNames() == 0 then
     window.rankEmpty:SetText(L["Install Auctionator, TradeSkillMaster or Auctioneer to see auction prices."])
   else

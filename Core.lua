@@ -8,6 +8,7 @@ ns.defaults = {
   allSources = true,        -- every installed price addon in tooltips, not only the first
   onlyMyProfessions = false, -- the window's cheapest list: only writs your professions make
   cheapestBy = nil,         -- the window's cheapest list: "writ", "npc" or "zone" (nil: writ; ns.CheapestMode)
+  crateSort = nil,          -- the Crates tab's ranking: "total" (nil) or "favor" (least per Favor; ns.CrateSort)
   windowTab = nil,          -- the window's tab: "writs" (nil) or "crates" (ns.SelectWindowTab)
   position = nil,           -- the window's position
   auctionDock = false,      -- the window opens by itself beside the auction house (Dock.lua; else its tab opens it)
@@ -867,8 +868,10 @@ end
 -- and what filling it costs, sorted by both together): a Waylaid Crate's price plus its cheapest priced fill, a
 -- Sealed crate's price alone (already filled). Only crates with an auction price, and Waylaid Crates with a priced
 -- fill. { { itemID, name, info, favor, price, fill (CrateFillOptions entry or nil), fillCost, total, perFavor } },
--- cheapest total first, at most `max`.
-function ns.CheapestCrates(max)
+-- cheapest total first (or least per Favor first, `by` "favor"; nil = the window's choice, ns.CrateSort), at most
+-- `max`.
+function ns.CheapestCrates(max, by)
+  local perFavorFirst = (by or ns.CrateSort()) == "favor"
   local list = {}
   local function Add(itemID, fallback)
     local price = ns.Price(itemID)
@@ -899,6 +902,9 @@ function ns.CheapestCrates(max)
     Add(itemID, ("Sealed %s Crate"):format(level))
   end
   table.sort(list, function(a, b)
+    if perFavorFirst and a.perFavor ~= b.perFavor then
+      return a.perFavor < b.perFavor
+    end
     if a.total ~= b.total then
       return a.total < b.total
     end
@@ -911,6 +917,18 @@ function ns.CheapestCrates(max)
     list[index] = nil
   end
   return list
+end
+
+-- How the Crates tab ranks the crates (2026-12-13, the user's request: the most Favor for the gold): "total"
+-- (cheapest to turn in first) or "favor" (least per Merchant's Favor first).
+function ns.CrateSort()
+  return DB().crateSort == "favor" and "favor" or "total"
+end
+
+function ns.SetCrateSort(by)
+  if CommerceAuthorityDB then
+    CommerceAuthorityDB.crateSort = by
+  end
 end
 
 -- Which ranking the window's cheapest list shows: "writ", "npc" or "zone". (Before zones it was the
@@ -1002,7 +1020,7 @@ function ns.CheckCrateAlert()
     return {}
   end
   local found = {}
-  for _, entry in ipairs(ns.CheapestCrates()) do
+  for _, entry in ipairs(ns.CheapestCrates(nil, "total")) do
     if entry.total > below then
       break -- cheapest first
     end

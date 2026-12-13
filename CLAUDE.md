@@ -59,7 +59,9 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
   wants kept), `ns.CheapestZones` (those NPCs grouped by map); the window's ranking button `ns.CheapestMode()`
   (`cheapestBy` writ/npc/zone; the old `cheapestByNPC` is still read). `ns.CheapestCrates(max)` (2026-11-28,
   the user's request): every priced crate of `CRATE_ITEMS` / `SEALED_CRATE_ITEMS`, total = crate price + cheapest
-  priced fill (sealed: price alone), sorted by total, then per Favor; the window's Crates tab (scrolls with the
+  priced fill (sealed: price alone), sorted by total, then per Favor (`ns.CheapestCrates(max, "favor")`: per Favor
+  first; nil = `ns.CrateSort()`, the saved `crateSort` "total" / "favor" from the tab's Cheapest / Per Favor button,
+  2026-12-13, the user's request; the price alert always walks "total"); the window's Crates tab (scrolls with the
   wheel; a click searches the crate + every fill at the AH, `ns.SearchRankedCrate`, else
   `ns.CreateRankedCrateBuyList`). Learned amounts are read with `ns.UsualValue` (most
   common value seen).
