@@ -67,7 +67,7 @@ local function WritLabel(writID)
   local writ = ns.WRITS[writID]
   local tier = ns.WritTier(writID)
   local rep = ns.WritReputation(writID)
-  return ("%s |cff999999(%s, %s)|r"):format(writ and writ[3] or L["item %d"]:format(writID), ns.TierName(tier and tier.name),
+  return ("%s |cff999999(%s, %s)|r"):format(ns.WritItemName(writID, writ), ns.TierName(tier and tier.name),
     rep and ns.Number(rep) or "?")
 end
 

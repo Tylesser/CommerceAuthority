@@ -538,10 +538,14 @@ function ns.CustomerDirectory(counts, search, options)
   local function Matches(text)
     return text and text:lower():find(search, 1, true) ~= nil
   end
+  -- a writ matches by the client's item name or the English one
+  local function MatchesWrit(writID)
+    local writ = ns.WRITS[writID]
+    return writ and (Matches(ns.WritItemName(writID, writ)) or Matches(writ[3])) or false
+  end
   local npcs, byKey, unknown = {}, {}, {}
   for writID = ns.FOREVER_WRIT_FIRST, ns.FOREVER_WRIT_LAST do
     local customer = ns.WritCustomer(writID)
-    local writName = ns.WRITS[writID] and ns.WRITS[writID][3]
     if not Wanted(writID) then
       -- filtered out (level or profession)
     elseif customer then
@@ -554,11 +558,11 @@ function ns.CustomerDirectory(counts, search, options)
         npcs[#npcs + 1] = group
       end
       group.writs[#group.writs + 1] = writID
-      group.writMatched = group.writMatched or (search and Matches(writName))
+      group.writMatched = group.writMatched or (search and MatchesWrit(writID))
       if held[writID] then
         group.held = group.held + 1
       end
-    elseif not search or Matches(writName) then
+    elseif not search or MatchesWrit(writID) then
       unknown[#unknown + 1] = writID
     end
   end
@@ -583,7 +587,7 @@ function ns.CustomerDirectory(counts, search, options)
     elseif group.writMatched then
       local only = {}
       for _, writID in ipairs(group.writs) do
-        if Matches(ns.WRITS[writID][3]) then
+        if MatchesWrit(writID) then
           only[#only + 1] = writID
         end
       end

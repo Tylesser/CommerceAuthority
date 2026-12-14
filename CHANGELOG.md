@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.1
+
+- On non-English clients the window, the Writ NPCs window, map pins and the "also takes" tooltip line now show the items writs ask for in your game's language (they showed the English names). The search box finds writs by either name. Thanks to edalongeville for the report (issue #2).
+
 ## 1.13.0
 
 - Crates tab: a **Cheapest / Per Favor** button sorts the crate ranking by the total cost or by what each Merchant's Favor costs, so the most Favor for your gold comes first. The Buy list takes the first crate of the order you chose.
