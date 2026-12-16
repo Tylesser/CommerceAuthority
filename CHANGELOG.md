@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.2
+
+- Marked as up to date for retail 12.1.7 and Titan Classic 3.80.2.
+
 ## 1.13.1
 
 - On non-English clients the window, the Writ NPCs window, map pins and the "also takes" tooltip line now show the items writs ask for in your game's language (they showed the English names). The search box finds writs by either name. Thanks to edalongeville for the report (issue #2).

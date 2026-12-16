@@ -1,4 +1,4 @@
-## Interface: 16001, 11508, 11509, 20506, 38000, 50504, 120100, 120105
+## Interface: 16001, 11508, 11509, 20506, 38000, 38002, 50504, 120100, 120105, 120107
 ## Title: Tylesser - Commerce Authority
 ## Notes: Craftsman's Writs and Waylaid Crates for the Azeroth Commerce Authority and Durotar Supply and Logistics: auction prices, reputation, Merchant's Favor and the cheapest writs to buy.
 ## Author: Tylesser
