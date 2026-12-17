@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.3
+
+- The writ NPCs on the world map now work with **OpenMap** (WoW Forever): zoomed in on a zone, the NPCs in the zones around it have their pins too, at OpenMap's own places.
+
 ## 1.13.2
 
 - Marked as up to date for retail 12.1.7 and Titan Classic 3.80.2.

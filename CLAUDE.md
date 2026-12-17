@@ -85,7 +85,8 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
   (`C_QuestLog.GetInfo` or `GetQuestLogTitle`) and `ns.SetWritWaypoint`
   (`C_QuestLog.GetNextWaypoint`, else the quest's pin from `GetQuestsOnMap`; TomTom or `C_Map.SetUserWaypoint` +
   super-track; without a spot it tracks the quest and opens the map).
-- `Route.lua` (2026-11-28, the user's request): the delivery route and the world map pins. `ns.DeliveryRoute(counts)`
+- `Route.lua` (2026-11-28, the user's request): the delivery route and the world map pins (on OpenMap's map placed through
+  its public `OpenMapAPI`, the neighbouring zones' NPCs too, 2026-12-17). `ns.DeliveryRoute(counts)`
   = the `ns.Deliveries` groups with a known customer (only those with a ready writ while there are any),
   nearest-neighbour from the player in world yards (`ns.WorldPosition`: `C_Map.GetWorldPosFromMapPos` + `CreateVector2D`,
   per continent; other continents and spots without a position last). `ns.SetDeliveryRoute()` (Route button,
