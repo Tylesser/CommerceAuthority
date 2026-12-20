@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.0
+
+- Goals: the Writs and Crates tabs each have a goal row. Pick a standing, more reputation or an amount of Merchant's Favor, and see how far you are, how many writs or crates it takes, what they cost, and put them on the buy list. Saved per character. Empty crates in your bags count toward a Favor goal (only their fill goes on the list).
+
 ## 1.13.4
 
 - Ready for WoW Forever 1.60.2: the Commerce Authority tab stays right after the last auction house tab you can see.

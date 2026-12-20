@@ -188,3 +188,10 @@ Tests: `tools/harness/ca_test.lua` (`node run.js ca_test.lua E:/Games/Wow/Addons
   `learned.hubQuests[faction]`, seeded from `HUB_QUEST_IDS` (Alliance You're Hired! 100360, Special Deliveries
   100362, from the user's Tylesser - Collector file; add Horde's when a Collector file has them); `ns.HubQuestText` is Next standings' last
   line (progress from the quest's first objective while it is in the log). Untested in game. Codex's twin is the same.
+- Goals (2026-12-20, also in Codex Modules/Commerce): Shopping.lua `Goal`, `SetGoal`, `GoalOptions`, `StepGoal`,
+  `GoalLabel`, `GoalWritPlan`, `GoalProgress`, `CreateGoalBuyList` (`GOAL_LIST_WRITS` 50); window rows
+  `window.writGoal` / `window.crateGoal` (`GoalRows`, `GOAL_Y`); saved per character in `goals.characters`
+  (the key name keeps it out of Codex profiles). Window 636 tall (Codex 660). No +N reputation goals at
+  Exalted, `needed` capped at 42999 - value; an unreadable faction value never counts as reached; empty crates in bags
+  count toward Favor goals (only their fill is planned). Assumes Forever's `currentStanding`
+  counts from 0 at Neutral (unchecked in game).

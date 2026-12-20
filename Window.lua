@@ -8,7 +8,7 @@ local L = ns.L
 -- and every crate on the auction house by crate price + cheapest fill. Under both: this session's turn-ins.
 
 local WIDTH = 400
-local HEIGHT = 580
+local HEIGHT = 636 -- (580 before the goal rows, 2026-12-20; room for a two-line goal line above the session line)
 local PAD = 16
 local INNER = WIDTH - PAD * 2
 local CHEAP_ROWS = 8
@@ -17,6 +17,7 @@ local FILL_ROWS = 5 -- the Crates tab: crates to fill
 local RANK_ROWS = 13 -- the Crates tab: the crate ranking (scrolls)
 local CHAR_ROWS = 13 -- the Characters tab (scrolls)
 local CHAR_ROW_HEIGHT = 30
+local GOAL_Y = -534 -- the goal rows at the foot of the Writs and Crates tabs
 local TAB_LABELS = { writs = L["Writs"], crates = L["Crates"], characters = L["Characters"] }
 -- the cheapest list's rankings, switched by one button
 local MODE_LABELS = { writ = L["By writ"], npc = L["By NPC"], zone = L["By zone"] }
@@ -419,6 +420,194 @@ local function DeliveryRow(parent)
   return row
 end
 
+-- Goal rows (2026-12-20, like WaylaidCost's progress goals): a heading with the goal button (click: the next goal,
+-- right-click: the one before; ns.StepGoal), a bar of how far you are with the Add to buy list button beside it,
+-- and a line of what it takes. `kind` "writs" or "crates"; the goal is saved per character (Shopping.lua).
+local GOAL_HELP = {
+  writs = L["A standing with your side's Commerce faction, or more reputation from now: how far you are, how many writs it takes in the ranking you chose (By writ, NPC or zone) and what they cost. Saved for this character."],
+  crates = L["An amount of Merchant's Favor: how far you are, how many crates it takes (the one with the least gold per Favor) and what they cost. Saved for this character."],
+}
+local GOAL_EMPTY = {
+  writs = L["No goal. Pick a standing or more reputation with the button to see what it takes."],
+  crates = L["No goal. Pick an amount of Merchant's Favor with the button to see what it takes."],
+}
+-- (the Writs tab without "+N" goals: the game doesn't give your reputation yet, or you are Exalted)
+local GOAL_EMPTY_NOREP = L["No goal. Pick a standing with the button to see what it takes (+N reputation goals wait until the game shows your reputation with the faction)."]
+local GOAL_EMPTY_EXALTED = L["%s: no reputation goal left. Merchant's Favor goals are on the Crates tab."]
+
+local function GoalRows(pane, kind)
+  local T = ns.T
+  local block = { kind = kind }
+  local heading = T.Heading(pane, L["Goal"], INNER - 104)
+  heading:SetPoint("TOPLEFT", PAD, GOAL_Y)
+  local pick = T.Button(pane, 96, 18, ns.GoalLabel(ns.Goal(kind), true))
+  pick:SetPoint("TOPRIGHT", -PAD, GOAL_Y + 2)
+  pick:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  pick:SetScript("OnClick", function(self, button)
+    ns.StepGoal(kind, button == "RightButton" and -1 or 1)
+    ns.RefreshWindow()
+    if GameTooltip.IsOwned and GameTooltip:IsOwned(self) then
+      self:GetScript("OnEnter")(self) -- the tooltip follows the new goal
+    end
+  end)
+  pick:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["Goal"] .. ": " .. ns.GoalLabel(ns.Goal(kind)))
+    GameTooltip:AddLine(GOAL_HELP[kind], 1, 1, 1, true)
+    GameTooltip:AddLine(L["Click: the next goal. Right-click: the one before."], 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
+  end)
+  pick:SetScript("OnLeave", HideTooltip)
+  block.pick = pick
+
+  local bar = CreateFrame("Frame", nil, pane)
+  bar:SetPoint("TOPLEFT", PAD, GOAL_Y - 22)
+  bar:SetSize(INNER - 106, 12)
+  local back = bar:CreateTexture(nil, "BACKGROUND")
+  back:SetAllPoints()
+  back:SetColorTexture(0, 0, 0, 0.6)
+  bar.fill = bar:CreateTexture(nil, "ARTWORK")
+  bar.fill:SetPoint("TOPLEFT")
+  bar.fill:SetPoint("BOTTOMLEFT")
+  bar.fill:SetColorTexture(T.GOLD[1], T.GOLD[2], T.GOLD[3], 0.75)
+  bar.bags = bar:CreateTexture(nil, "ARTWORK", nil, -1)
+  bar.bags:SetPoint("TOPLEFT", bar.fill, "TOPRIGHT")
+  bar.bags:SetPoint("BOTTOMLEFT", bar.fill, "BOTTOMRIGHT")
+  bar.bags:SetColorTexture(T.GOLD[1], T.GOLD[2], T.GOLD[3], 0.3)
+  T.Outline(bar, 0, T.BRONZE, 1)
+  bar.text = Text(bar)
+  bar.text:SetPoint("LEFT", 4, 0)
+  bar.text:SetPoint("RIGHT", -4, 0)
+  bar.text:SetJustifyH("CENTER")
+  bar.text:SetWordWrap(false)
+  block.bar = bar
+
+  local buy = T.Button(pane, 100, 20, L["Add to buy list"])
+  buy:SetPoint("TOPRIGHT", -PAD, GOAL_Y - 18)
+  buy:SetScript("OnClick", function()
+    ns.CreateGoalBuyList(kind)
+  end)
+  buy:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L["Add to buy list"])
+    local progress = ns.GoalProgress(kind)
+    if kind == "crates" then
+      GameTooltip:AddLine(L["Makes the Auctionator shopping list \"%s\" with the crates this goal takes (the one with the least gold per Favor) and what fills them."]:format(ns.SHOPPING_LIST), 1, 1, 1, true)
+      if progress and progress.crate and progress.afterBags > 0 then
+        GameTooltip:AddLine(L["%s: about %s for %s Favor"]:format(("%d x %s"):format(progress.count, progress.crate.name),
+          ns.Money(progress.cost), ns.Number(progress.count * progress.crate.favor)), 0.25, 1, 0.25, true)
+      end
+      if progress and #progress.fills.items > 0 then
+        GameTooltip:AddLine(L["(+ %s to fill your crates)"]:format(ns.Money(progress.fills.cost)), 0.25, 1, 0.25, true)
+      end
+    else
+      GameTooltip:AddLine(L["Makes the Auctionator shopping list \"%s\" with the writs this goal takes (at most %d) and the items they ask for."]:format(ns.SHOPPING_LIST, ns.GOAL_LIST_WRITS), 1, 1, 1, true)
+      local plan = progress and progress.plan
+      if plan and #plan.picks > 0 then
+        GameTooltip:AddLine(L["%d writs, about %s reputation, about %s"]:format(#plan.picks, ns.Number(plan.rep),
+          ns.Money(plan.cost)), 0.25, 1, 0.25)
+      end
+    end
+    GameTooltip:Show()
+  end)
+  buy:SetScript("OnLeave", HideTooltip)
+  block.buy = buy
+
+  block.detail = Text(pane)
+  block.detail:SetPoint("TOPLEFT", PAD + 2, GOAL_Y - 40)
+  block.detail:SetPoint("RIGHT", -PAD, 0)
+  block.detail:SetWordWrap(true) -- at most two lines: the window keeps room for them above the session line
+  if block.detail.SetMaxLines then
+    block.detail:SetMaxLines(2)
+  end
+  return block
+end
+
+-- What a goal still takes: "By writ: 24 writs, about 12g 40s", "3 x Sealed Expert Crate, about 1g 80s".
+local function GoalDetail(kind, progress)
+  if progress.reached then
+    return "|cff40ff40" .. L["Goal reached."] .. "|r"
+  elseif progress.unknown then
+    return "|cffffd100" .. L["Your reputation with the faction can't be read yet (a folded header in the reputation window?): this goal waits for it."] .. "|r"
+  end
+  local fills = kind == "crates" and progress.fills
+  local fillText = fills and (#fills.items > 0 or fills.unpriced > 0)
+    and (ns.ShortMoney(fills.cost) .. (fills.unpriced > 0 and "+" or ""))
+  if progress.afterBags <= 0 then
+    if fillText then
+      return "|cff40ff40" .. L["Your crates reach it once filled: their fill costs about %s."]:format(fillText) .. "|r"
+    end
+    return "|cff40ff40" .. (kind == "crates" and L["The crates in your bags reach it: turn them in."]
+      or L["The writs in your bags reach it: turn them in."]) .. "|r"
+  elseif kind == "crates" then
+    if not progress.crate then
+      return "|cff999999" .. L["No priced crates yet: scan the auction house."] .. "|r"
+    end
+    local text = L["%d x %s, about %s"]:format(progress.count, progress.crate.name, ns.ShortMoney(progress.cost))
+    if fillText then
+      text = text .. " |cff999999" .. L["(+ %s to fill your crates)"]:format(fillText) .. "|r"
+    end
+    return text
+  end
+  local plan = progress.plan
+  if #plan.picks == 0 then
+    return "|cff999999" .. L["No priced writs yet: scan the auction house."] .. "|r"
+  end
+  local text
+  if plan.mode == "npc" then
+    text = L["%d writs from %d NPCs, about %s"]:format(#plan.picks, plan.groups, ns.ShortMoney(plan.cost))
+  elseif plan.mode == "zone" then
+    text = L["%d writs in %d zones, about %s"]:format(#plan.picks, plan.groups, ns.ShortMoney(plan.cost))
+  else
+    text = L["%d writs, about %s"]:format(#plan.picks, ns.ShortMoney(plan.cost))
+  end
+  text = ("%s: %s"):format(MODE_LABELS[plan.mode] or MODE_LABELS.writ, text)
+  if plan.short then
+    text = text .. " |cffffd100" .. L["(only %s reputation on sale)"]:format(ns.Number(plan.rep)) .. "|r"
+  end
+  return text
+end
+
+local function RefreshGoal(block, counts)
+  local progress = ns.GoalProgress(block.kind, counts)
+  block.pick:SetText(ns.GoalLabel(progress and progress.goal, true))
+  local bar = block.bar
+  if not progress then
+    bar:Hide()
+    block.buy:Hide()
+    local empty = GOAL_EMPTY[block.kind]
+    if block.kind == "writs" then
+      local faction = ns.Faction()
+      if faction and (faction.standingID or 0) >= 8 then
+        empty = GOAL_EMPTY_EXALTED:format(ns.StandingName(8))
+      elseif not (faction and tonumber(faction.value)) then
+        empty = GOAL_EMPTY_NOREP
+      end
+    end
+    block.detail:SetText("|cff999999" .. empty .. "|r")
+    return progress
+  end
+  bar:Show()
+  block.buy:SetShown(ns.GoalBuyable(block.kind, progress))
+  local width = bar:GetWidth()
+  local done = math.min(math.max(progress.done or 0, 0), 1)
+  bar.fill:SetWidth(math.max(done * width, 0.01))
+  local bags = math.min(progress.bags or 0, progress.needed) / math.max(progress.span or 1, 1)
+  bar.bags:SetWidth(math.max(math.min(bags, 1 - done) * width, 0.01))
+  local text
+  if progress.reached then
+    text = progress.label
+  else
+    text = L["%s to go"]:format(ns.Number(math.ceil(progress.needed)))
+    if (progress.bags or 0) > 0 then
+      text = text .. " " .. L["(%s after your bags)"]:format(ns.Number(math.ceil(progress.afterBags)))
+    end
+  end
+  bar.text:SetText(("%s  |cff999999%d%%|r"):format(text, math.floor(done * 100)))
+  block.detail:SetText(GoalDetail(block.kind, progress))
+  return progress
+end
+
 local function Create()
   local T = ns.T
   window = CreateFrame("Frame", "CommerceAuthorityWindow", UIParent)
@@ -725,6 +914,10 @@ local function Create()
   window.rankEmpty = Text(crates, "GameFontDisableSmall")
   window.rankEmpty:SetPoint("TOPLEFT", PAD + 2, -312)
   window.rankEmpty:SetPoint("RIGHT", -PAD, 0)
+
+  -- the goal rows at the foot of both tabs
+  window.writGoal = GoalRows(writs, "writs")
+  window.crateGoal = GoalRows(crates, "crates")
 
   -- Characters -------------------------------------------------------------------------------------------
   PaneHeading(characters, -70, L["Your characters"])
@@ -1166,6 +1359,8 @@ function ns.RefreshWindow()
   window.crateBags:SetText(CrateBags(summary))
   Fills(counts)
   CrateRanking()
+  RefreshGoal(window.writGoal, counts)
+  RefreshGoal(window.crateGoal, counts)
   ns.CheckCrateAlert()
   if window.tab == "characters" then
     CharacterList(counts)

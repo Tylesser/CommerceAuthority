@@ -17,6 +17,7 @@ ns.defaults = {
   crateAlertBelow = 10000,  -- copper (1g)
   crateAlertSound = true,   -- ... with a sound
   characters = {},          -- ["Realm-Name"] = what each character has (Characters.lua)
+  goals = { characters = {} }, -- ["Realm-Name"] = { writs, crates }: each character's goals (Shopping.lua)
   npcTier = nil,            -- the Writ NPCs window: only this writ level ("Journeyman", "Expert", "Artisan")
   npcMine = false,          -- the Writ NPCs window: only writs your professions make
   npcNotDone = false,       -- the Writ NPCs window: only writs not turned in yet
