@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.4
+
+- Ready for WoW Forever 1.60.2: the Commerce Authority tab stays right after the last auction house tab you can see.
+
 ## 1.13.3
 
 - The writ NPCs on the world map now work with **OpenMap** (WoW Forever): zoomed in on a zone, the NPCs in the zones around it have their pins too, at OpenMap's own places.
