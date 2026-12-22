@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.1
+
+- Since the game's update of 20 November it can leave out your realm's name, and one character could be listed twice on the Characters tab. Each character now has one record; the ones already saved are joined, and goals are kept. An alt's records may join when you next play it.
+- The Characters tab shows names in their class colour.
+
 ## 1.14.0
 
 - Goals: the Writs and Crates tabs each have a goal row. Pick a standing, more reputation or an amount of Merchant's Favor, and see how far you are, how many writs or crates it takes, what they cost, and put them on the buy list. Saved per character. Empty crates in your bags count toward a Favor goal (only their fill goes on the list).
