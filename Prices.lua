@@ -54,7 +54,7 @@ ns.PRICE_SOURCES = {
 -- All prices for an item: { { name, price }, ... } in source order. Empty when no addon has one.
 function ns.Prices(itemID)
   local found = {}
-  if not itemID then
+  if not itemID or ns.SelfFound() then -- (Self-Found: no auction house)
     return found
   end
   for _, source in ipairs(ns.PRICE_SOURCES) do
@@ -89,6 +89,9 @@ end
 
 -- Your crafting cost of one item, when Tylesser - Auctionator Profit Sort has scanned a recipe that makes it.
 function ns.CraftCost(itemID)
+  if ns.SelfFound() then
+    return nil
+  end
   local products = ProfitSortCharDB and ProfitSortCharDB.products
   local record = itemID and type(products) == "table" and products[itemID]
   if type(record) == "table" and record.cost then

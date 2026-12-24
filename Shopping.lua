@@ -88,6 +88,10 @@ local function MakeList(api, picks)
 end
 
 local function API()
+  if ns.SelfFound() then
+    Say(ns.SelfFoundNoBuyList())
+    return nil
+  end
   local api = Auctionator and Auctionator.API and Auctionator.API.v1
   if not (api and api.CreateShoppingList and api.ConvertToSearchString) then
     Say(L["the buy list needs Auctionator."])
@@ -515,6 +519,9 @@ end
 -- Writs in your bags are left out (their reputation is counted already). { picks, rep, cost, groups, mode, short }.
 function ns.GoalWritPlan(needed, counts)
   counts = counts or ns.BagCounts()
+  if ns.SelfFound() then
+    return ns.SelfFoundWritPlan(needed, counts)
+  end
   local plan = { picks = {}, rep = 0, cost = 0, groups = 0, mode = ns.CheapestMode() }
   local function Add(entry)
     plan.picks[#plan.picks + 1] = entry
@@ -592,11 +599,11 @@ function ns.GoalProgress(kind, counts)
     progress.done = math.min(math.max(favor / target, 0), 1)
     progress.afterBags = math.max(progress.needed - progress.bags, 0)
     if progress.afterBags > 0 then
-      local best = ns.CheapestCrates(1, "favor")[1]
+      local best = ns.SelfFound() and ns.SelfFoundBestCrate(counts) or ns.CheapestCrates(1, "favor")[1]
       if best then
         progress.crate = best
         progress.count = math.ceil(progress.afterBags / math.max(ns.ExpectedFavor(best.favor), 1))
-        progress.cost = progress.count * best.total
+        progress.cost = progress.count * (best.total or 0)
       end
     end
   else
@@ -642,7 +649,7 @@ end
 
 -- Whether the goal's Add to buy list has anything to put on the list.
 function ns.GoalBuyable(kind, progress)
-  if not progress or progress.reached or progress.unknown then
+  if not progress or progress.reached or progress.unknown or ns.SelfFound() then
     return false
   end
   if kind == "crates" then

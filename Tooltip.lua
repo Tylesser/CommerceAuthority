@@ -79,7 +79,11 @@ function ns.WritTooltipLines(writID)
   end
   Add("  " .. needs, WHITE)
   local prices = ns.Prices(itemID)
-  if #prices > 0 then
+  if ns.SelfFound() then
+    if itemID then
+      ns.SelfFoundLines(ns.SelfFoundWork(itemID, count), Add)
+    end
+  elseif #prices > 0 then
     Add("  " .. L["AH: %s"]:format(PriceList(prices, count)), WHITE)
   else
     Add("  " .. L["No AH price yet: search for it at the auction house."], GREY)
@@ -228,7 +232,9 @@ function ns.CrateTooltipLines(itemID, name)
       end
       shown = shown + 1
       local text = L["Fill: %d %s"]:format(option.count, option.name)
-      if option.cost then
+      if option.work then
+        text = text .. ": " .. ns.SelfFoundText(option.work)
+      elseif option.cost then
         text = L["Fill: %d %s, %s"]:format(option.count, option.name, ns.Money(option.cost))
       end
       Add("  " .. text, shown == 1 and WHITE or GREY)
