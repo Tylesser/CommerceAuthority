@@ -19,11 +19,21 @@ local function CreateCheck(parent, anchor, label, description, key, onChange)
   help:SetWidth(520)
   help:SetJustifyH("LEFT")
   help:SetText(description)
+  local own = key == "selfFound" -- (saved per character: SelfFound.lua)
   check:SetScript("OnShow", function(self)
-    self:SetChecked(CommerceAuthorityDB[key])
+    if own then
+      self:SetChecked(ns.SelfFoundOption())
+    else
+      self:SetChecked(CommerceAuthorityDB[key])
+    end
   end)
   check:SetScript("OnClick", function(self)
-    CommerceAuthorityDB[key] = self:GetChecked() and true or false
+    local on = self:GetChecked() and true or false
+    if own then
+      ns.SetSelfFoundOption(on)
+    else
+      CommerceAuthorityDB[key] = on
+    end
     if onChange then
       onChange()
     end
@@ -65,6 +75,9 @@ function ns.CreateOptions()
         ns.RefreshMapPins()
       end
     end)
+  _, help = CreateCheck(panel, help, L["Self-Found mode"],
+    L["Ranks writs and crates by what this character can gather or craft instead of by auction prices. Self-Found characters always have it on. Saved for this character."],
+    "selfFound")
   local alert
   alert, help = CreateCheck(panel, help, L["Tell me when a crate is cheap"],
     L["When a crate and its cheapest fill cost this much or less on the auction house, chat names it, once per crate each session (after a scan or a search). Type an amount like 50s or 1g 20s."],

@@ -16,6 +16,8 @@ Locales.lua
 Data.lua
 Prices.lua
 Core.lua
+SelfFoundData.lua
+SelfFound.lua
 Learn.lua
 Tooltip.lua
 Quests.lua

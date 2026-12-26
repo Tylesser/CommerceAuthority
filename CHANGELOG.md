@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.15.0
+
+- Self-Found mode: on Self-Found characters, who can't use the auction house, the window ranks writs and crates by what
+  the character can gather or craft. What you have in your bags or can craft now comes first, and what you can't do yet
+  says which profession, skill or recipe it needs. Tooltips list the materials. You can also switch it on yourself in the
+  options.
+
 ## 1.14.1
 
 - Since the game's update of 20 November it can leave out your realm's name, and one character could be listed twice on the Characters tab. Each character now has one record; the ones already saved are joined, and goals are kept. An alt's records may join when you next play it.
