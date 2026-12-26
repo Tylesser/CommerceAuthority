@@ -1,7 +1,7 @@
 local _, ns = ...
 local L = ns.L
 
--- Tooltip lines for Craftsman's Writs, sealed writs and Waylaid Crates. Hooked with TooltipDataProcessor
+-- Tooltip lines for Craftsman's Writs, the items they ask for, sealed writs and Waylaid Crates. Hooked with TooltipDataProcessor
 -- where it exists (every item tooltip), otherwise OnTooltipSetItem on GameTooltip and ItemRefTooltip.
 
 local GOLD = { 1, 0.82, 0 }
@@ -135,6 +135,28 @@ function ns.CustomerTooltipLines(writID, Add)
   end
 end
 
+-- Lines for an item a writ asks for, so it isn't banked or sold by mistake: green when you have the writ (in your
+-- bags, mail or quest log), else that a writ takes it. nil for other items and once the writ is turned in.
+function ns.WantedItemTooltipLines(itemID)
+  local writID = ns.WritForItem(itemID)
+  if not writID or ns.WritDone(writID) then
+    return nil
+  end
+  local lines, Add = Lines()
+  if ns.HoldsWrit(writID, ns.HeldWrits()) then
+    Add(TITLE .. L["keep it for your writ"], GREEN)
+  else
+    local rep, _, tier = ns.WritReputation(writID)
+    Add(TITLE .. L["a writ asks for it (%s, %s reputation)"]:format(ns.TierName(tier.name), ns.Number(rep)), GOLD)
+    Add("  " .. L["You don't have that writ."], GREY)
+  end
+  local customer = ns.WritCustomer(writID)
+  if customer then
+    Add("  " .. L["Deliver to %s"]:format(ns.CustomerText(customer)), WHITE)
+  end
+  return lines
+end
+
 -- Lines for "Sealed Expert's Writ" and the like, or nil.
 function ns.SealedWritTooltipLines(name)
   local tierIndex = name and ns.SEALED_WRITS[name]
@@ -257,6 +279,10 @@ function ns.TooltipLines(itemID)
   local db = DB()
   if db.writTooltips then
     local lines = ns.WritTooltipLines(itemID)
+    if lines then
+      return lines
+    end
+    lines = ns.WantedItemTooltipLines(itemID)
     if lines then
       return lines
     end

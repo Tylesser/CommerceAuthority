@@ -79,7 +79,8 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
   (or by the first currency event), never counted as a gain. At a writ's turn-in it also stores the dialog's NPC
   and your map position as that writ's customer (`learned.customers`, kept by "Forget what was learned").
   Stored in `CommerceAuthorityDB.learned`.
-- `Tooltip.lua`: writ, sealed writ and crate lines (an empty crate also gets the Forged Delivery Receipt line,
+- `Tooltip.lua`: writ, wanted item (`ns.WantedItemTooltipLines`: green "keep it" while you hold its writ), sealed writ and
+  crate lines (an empty crate also gets the Forged Delivery Receipt line,
   2026-12-06: `ns.FORGED_RECEIPT` in Data.lua, `ns.ReceiptReputation()` in Core.lua = reputation with Diplomat and
   whether you are Friendly; nothing at Exalted; the receipt's name from the game by item ID); TooltipDataProcessor or OnTooltipSetItem; skips compare tooltips.
 - `Quests.lua`: customers (`ns.WritCustomer`: learned first, then the built-in list; `ns.CustomerWrits`;

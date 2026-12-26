@@ -46,19 +46,8 @@ function ns.WritMailed(writID)
 end
 
 -- Writs and the items they ask for; everything else in the mail is ignored.
-local wanted
 local function Tracked(itemID)
-  if not wanted then
-    wanted = {}
-    for writID = ns.FOREVER_WRIT_FIRST, ns.FOREVER_WRIT_LAST do
-      local writ = ns.WRITS[writID]
-      if writ then
-        wanted[writID] = true
-        wanted[writ[1] or 0] = true
-      end
-    end
-  end
-  return itemID and wanted[itemID] or false
+  return itemID ~= nil and (ns.WritTier(itemID) or ns.WritForItem(itemID)) ~= nil
 end
 
 local function Add(itemID, count)
