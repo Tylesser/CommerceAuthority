@@ -1280,7 +1280,7 @@ local function CheapestByNPC(counts)
       row.group = group
       local taken = #group.writs == 0
       local writs = taken and group.held or group.writs
-      local what = #writs == 1 and ns.WRITS[writs[1].writID][3] or Writs(#writs)
+      local what = #writs == 1 and ns.WritItemName(writs[1].writID) or Writs(#writs)
       local color = COLORS[ns.HeldState(group.writs, group.held)]
       if color then
         row.name:SetText(color:format(("%s %s: %s"):format(group.customer.name, ns.MapName(group.customer.mapID), what)))

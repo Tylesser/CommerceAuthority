@@ -93,7 +93,8 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
   `CommerceAuthorityDB.mailed[GUID][itemID]` = { time, count }):
   hooks on `C_AuctionHouse.PlaceBid` / `ConfirmCommoditiesPurchase` + AUCTION_HOUSE_PURCHASE_COMPLETED /
   COMMODITY_PURCHASE_SUCCEEDED, and `ns.ScanMailbox` on MAIL_INBOX_UPDATE; `ns.CheckMailed` drops them once in the
-  bags or quest log. Goals count their reputation (`ns.MailedRep`). Purchase events unchecked in game.
+  bags or quest log. Goals count their reputation (`ns.MailedRep`). Purchases seen before the mailbox opens: checked in game
+  2026-12-26.
 - `Route.lua` (2026-11-28, the user's request): the delivery route and the world map pins (on OpenMap's map placed through
   its public `OpenMapAPI`, the neighbouring zones' NPCs too, 2026-12-17). `ns.DeliveryRoute(counts)`
   = the `ns.Deliveries` groups with a known customer (only those with a ready writ while there are any),
