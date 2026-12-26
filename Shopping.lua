@@ -60,13 +60,16 @@ ns.ItemsFor = ItemsFor
 -- materials) into the Auctionator list. Returns true when the list was made.
 local function MakeList(api, picks)
   local searches, items, order = {}, {}, {}
+  local counts = ns.BagCounts()
+  local held = ns.HeldWrits(counts)
   for _, entry in ipairs(picks) do
     local writ = ns.WRITS[entry.writID]
     local writName = ns.ItemName(entry.writID) or ("Craftsman's Writ: " .. writ[3])
     searches[#searches + 1] = api.ConvertToSearchString(addonName, { searchString = writName, isExact = true,
       quantity = 1 })
+    local owned = ns.HoldsWritItem(entry.writID, held, counts)
     ItemsFor(entry.writID, writ, ns.WritCount(entry.writID, writ), function(name, quantity)
-      if name then
+      if name and not owned then
         if not items[name] then
           order[#order + 1] = name
           items[name] = 0
@@ -735,6 +738,7 @@ function ns.SearchWrits(writIDs, held)
     return false
   end
   held = held or {}
+  local counts = ns.BagCounts()
   local terms, seen = {}, {}
   local function Add(name)
     if name and not seen[name] then
@@ -750,7 +754,7 @@ function ns.SearchWrits(writIDs, held)
       Add(ns.ItemName(writID) or ("Craftsman's Writ: " .. writ[3]))
       writCount = writCount + 1
     end
-    if writ and not (mine and mine.ready) then
+    if writ and not ns.HoldsWritItem(writID, held, counts) then
       ItemsFor(writID, writ, ns.WritCount(writID, writ), Add)
     end
   end

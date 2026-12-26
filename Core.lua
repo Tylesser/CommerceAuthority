@@ -824,8 +824,8 @@ end
 -- The cheapest reputation on the auction house: priced Forever writs sorted by cost per 100 reputation.
 -- { { writID, total, per100, rep, profession }, ... }, at most `max`. With onlyMyProfessions, only writs
 -- whose item your professions make. Kept for 10 seconds: it looks up every writ's prices. Writs you hold
--- (in your bags or mail, or their quest in your log) are left out (nothing to buy), or with `withHeld` kept with held = true
--- (the window greys them); checked on every call, not in the kept list, so buying or accepting one shows at once.
+-- (in your bags or mail, or their quest in your log) are left out (nothing to buy), or with `withHeld` kept with held = true.
+-- hasItem = you have what the writ asks for (the window greys a writ with both, greens one with either); checked on every call, not in the kept list, so buying or accepting one shows at once.
 local CACHE_SECONDS = 10
 local cache
 function ns.InvalidateCheapest()
@@ -838,7 +838,35 @@ function ns.HoldsWrit(writID, held)
   return held[writID] ~= nil or ns.WritAccepted(writID) or ns.WritMailed(writID)
 end
 
+-- Whether you have what a writ asks for: in your bags or mail, or its quest is complete.
+function ns.HoldsWritItem(writID, held, counts)
+  if held[writID] and held[writID].ready then
+    return true
+  end
+  local writ = ns.Writ(writID)
+  local itemID = writ and ns.WantedItem(writ)
+  return itemID ~= nil and (counts[itemID] or 0) + ns.MailedCount(itemID) >= ns.WritCount(writID, writ)
+end
+
+-- How far you are with a list of cheapest-list entries: "both" (you hold every writ and its item: nothing left to
+-- buy), "one" (every writ or its item, not all of both) or nil.
+function ns.HeldState(...)
+  local state
+  for index = 1, select("#", ...) do
+    for _, entry in ipairs((select(index, ...))) do
+      if not (entry.held or entry.hasItem) then
+        return nil
+      elseif not (entry.held and entry.hasItem) then
+        state = "one"
+      end
+      state = state or "both"
+    end
+  end
+  return state
+end
+
 function ns.CheapestWrits(max, withHeld, counts)
+  counts = counts or ns.BagCounts()
   local held = ns.HeldWrits(counts)
   local now = GetTime and GetTime() or 0
   local mine = DB().onlyMyProfessions and ns.PlayerProfessions() or nil
@@ -870,6 +898,7 @@ function ns.CheapestWrits(max, withHeld, counts)
       break
     end
     entry.held = ns.HoldsWrit(entry.writID, held)
+    entry.hasItem = ns.HoldsWritItem(entry.writID, held, counts)
     -- (turned in since the list was made: gone, not back as one to buy)
     if (withHeld or not entry.held) and not ns.WritDone(entry.writID) then
       result[#result + 1] = entry

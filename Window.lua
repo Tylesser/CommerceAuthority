@@ -45,7 +45,8 @@ local crateOffset = 0 -- the crate ranking scrolls (with the mouse wheel)
 local charOffset = 0 -- so does the character list
 local cheapOffset = 0 -- and the cheapest list, three rows a step (up to 150 writs)
 local CHEAP_STEP = 3
-local HELD = "|cff6a6a6a%s|r" -- writs you hold (bags or quest log), in the cheapest list and its tooltips
+-- the cheapest list and its tooltips (ns.HeldState): grey when you have the writ and its item, green with one of them
+local COLORS = { both = "|cff6a6a6a%s|r", one = "|cff40ff40%s|r" }
 local Cheapest -- (counts): redraws the cheapest list, below
 local window
 
@@ -116,14 +117,28 @@ end
 
 -- Cheapest list rows ---------------------------------------------------------------------------------
 
--- Tooltip lines for the writs you hold, greyed, with where each stands instead of its price.
-local function HeldLines(entries, held, indent)
+-- Tooltip lines for writs, in the list's colours: with its price, or what you have of it.
+local function WritLines(entries, indent)
   for _, entry in ipairs(entries) do
-    local mine = held[entry.writID]
-    local state = mine and mine.ready and L["yours, ready"]
-      or (mine and not mine.questID and L["yours, not opened"])
-      or (not mine and ns.WritMailed(entry.writID) and L["yours, in the mail"]) or L["yours, needs the item"]
-    GameTooltip:AddDoubleLine(HELD:format(indent .. ns.WritItemName(entry.writID)), HELD:format(state))
+    local name = ns.WritItemName(entry.writID)
+    local color = COLORS[ns.HeldState({ entry })]
+    if color then
+      local writ = ns.WRITS[entry.writID]
+      local state
+      if not entry.held then
+        state = L["you have the item, not the writ"]
+      elseif not entry.hasItem then
+        state = L["yours, needs the item"]
+      elseif ns.WritMailed(entry.writID) or ns.MailedCount(ns.WantedItem(writ)) > 0 then
+        state = L["yours, in the mail"]
+      else
+        state = L["yours, ready"]
+      end
+      GameTooltip:AddDoubleLine(color:format(indent .. name), color:format(state))
+    else
+      GameTooltip:AddDoubleLine(("%s%s |cff999999(%s, %d)|r"):format(indent, name,
+        ns.TierName(ns.WritTier(entry.writID).name), entry.rep), ns.Money(entry.total), 1, 1, 1, 1, 1, 1)
+    end
   end
 end
 
@@ -133,13 +148,8 @@ local function CustomerTooltip(row)
   local customer = group.customer
   GameTooltip:AddLine(customer.name)
   GameTooltip:AddLine(("%s %.1f, %.1f"):format(ns.MapName(customer.mapID), customer.x, customer.y), 0.6, 0.6, 0.6)
-  for _, entry in ipairs(group.writs) do
-    local writ = ns.WRITS[entry.writID]
-    local tier = ns.WritTier(entry.writID)
-    GameTooltip:AddDoubleLine(("%s |cff999999(%s, %d)|r"):format(ns.WritItemName(entry.writID, writ), ns.TierName(tier.name), entry.rep),
-      ns.Money(entry.total), 1, 1, 1, 1, 1, 1)
-  end
-  HeldLines(group.held, ns.HeldWrits(), "")
+  WritLines(group.writs, "")
+  WritLines(group.held, "")
   if #group.writs > 0 then
     GameTooltip:AddLine(L["All %d: %s for %s reputation, %s per 100"]:format(#group.writs, ns.Money(group.total),
       ns.Number(group.rep), ns.Money(group.per100)), 0.25, 1, 0.25)
@@ -161,19 +171,13 @@ end
 
 local function ZoneTooltip(row)
   local zone = row.zone
-  local held = ns.HeldWrits()
   GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
   GameTooltip:AddLine(zone.name)
   for _, group in ipairs(zone.npcs) do
     local customer = group.customer
     GameTooltip:AddLine(("%s |cff999999%.1f, %.1f|r"):format(customer.name, customer.x, customer.y), 1, 0.82, 0)
-    for _, entry in ipairs(group.writs) do
-      local writ = ns.WRITS[entry.writID]
-      local tier = ns.WritTier(entry.writID)
-      GameTooltip:AddDoubleLine(("  %s |cff999999(%s, %d)|r"):format(ns.WritItemName(entry.writID, writ), ns.TierName(tier.name), entry.rep),
-        ns.Money(entry.total), 1, 1, 1, 1, 1, 1)
-    end
-    HeldLines(group.held, held, "  ")
+    WritLines(group.writs, "  ")
+    WritLines(group.held, "  ")
   end
   if #zone.writs > 0 then
     GameTooltip:AddLine(L["All %d writs: %s for %s reputation, %s per 100"]:format(#zone.writs, ns.Money(zone.total),
@@ -1263,8 +1267,8 @@ local function ClampCheap(total)
   cheapOffset = math.min(cheapOffset, math.max(total - CHEAP_ROWS, 0))
 end
 
--- "Spek Riverglades: 4 writs" with "1g 90s / 100", for the By NPC ranking (greyed when you hold all its
--- writs). Returns how many there are.
+-- "Spek Riverglades: 4 writs" with "1g 90s / 100", for the By NPC ranking (coloured by ns.HeldState of all
+-- its writs). Returns how many there are.
 local function CheapestByNPC(counts)
   local groups = ns.CheapestCustomers(nil, counts, true)
   ClampCheap(#groups)
@@ -1277,9 +1281,10 @@ local function CheapestByNPC(counts)
       local taken = #group.writs == 0
       local writs = taken and group.held or group.writs
       local what = #writs == 1 and ns.WRITS[writs[1].writID][3] or Writs(#writs)
-      if taken then
-        row.name:SetText(HELD:format(("%s %s: %s"):format(group.customer.name, ns.MapName(group.customer.mapID), what)))
-        row.cost:SetText(HELD:format(ns.ShortMoney(group.per100) .. " / 100"))
+      local color = COLORS[ns.HeldState(group.writs, group.held)]
+      if color then
+        row.name:SetText(color:format(("%s %s: %s"):format(group.customer.name, ns.MapName(group.customer.mapID), what)))
+        row.cost:SetText(color:format(ns.ShortMoney(group.per100) .. " / 100"))
       else
         row.name:SetText(("%s |cff999999%s|r: %s"):format(group.customer.name, ns.MapName(group.customer.mapID),
           what))
@@ -1294,8 +1299,8 @@ local function CheapestByNPC(counts)
   return #groups
 end
 
--- "Tanaris: 3 NPCs, 5 writs" with "1g 20s / 100", for the By zone ranking (greyed when you hold all its
--- writs). Returns how many there are.
+-- "Tanaris: 3 NPCs, 5 writs" with "1g 20s / 100", for the By zone ranking (coloured by ns.HeldState of all
+-- its writs). Returns how many there are.
 local function CheapestByZone(counts)
   local zones = ns.CheapestZones(nil, counts, true)
   ClampCheap(#zones)
@@ -1308,9 +1313,10 @@ local function CheapestByZone(counts)
       local taken = #zone.writs == 0
       local count = taken and #zone.npcs or zone.buyNPCs
       local npcs = count == 1 and L["1 NPC"] or L["%d NPCs"]:format(count)
-      if taken then
-        row.name:SetText(HELD:format(("%s: %s, %s"):format(zone.name, npcs, Writs(#zone.held))))
-        row.cost:SetText(HELD:format(ns.ShortMoney(zone.per100) .. " / 100"))
+      local color = COLORS[ns.HeldState(zone.writs, zone.held)]
+      if color then
+        row.name:SetText(color:format(("%s: %s, %s"):format(zone.name, npcs, Writs(taken and #zone.held or #zone.writs))))
+        row.cost:SetText(color:format(ns.ShortMoney(zone.per100) .. " / 100"))
       else
         row.name:SetText(("%s|cff999999:|r %s, %s"):format(zone.name, npcs, Writs(#zone.writs)))
         row.cost:SetText(("%s |cff999999· %s / 100|r"):format(ns.ShortMoney(zone.total), ns.ShortMoney(zone.per100)))
@@ -1424,9 +1430,10 @@ function Cheapest(counts)
       row.group, row.zone = nil, nil
       row.writID = entry.writID
       local name, level = ns.WritItemName(entry.writID, writ), ns.TierName(tier.name)
-      if entry.held then
-        row.name:SetText(HELD:format(("%s (%s, %d)"):format(name, level, entry.rep)))
-        row.cost:SetText(HELD:format(ns.Money(entry.per100) .. " / 100"))
+      local color = COLORS[ns.HeldState({ entry })]
+      if color then
+        row.name:SetText(color:format(("%s (%s, %d)"):format(name, level, entry.rep)))
+        row.cost:SetText(color:format(ns.Money(entry.per100) .. " / 100"))
       else
         row.name:SetText(("%s |cff999999(%s, %d)|r"):format(name, level, entry.rep))
         row.cost:SetText(("%s |cff999999/ 100|r"):format(ns.Money(entry.per100)))

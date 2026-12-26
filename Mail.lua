@@ -1,9 +1,10 @@
 local _, ns = ...
 
--- Writs on their way to you: bought at the auction house and not taken out of the mailbox yet. The cheapest list
--- greys them and the buy lists leave them out, like the writs in your bags and quest log (ns.HoldsWrit).
--- CommerceAuthorityDB.mailed[player GUID][writ item ID] = when it was bought (or first seen in the mailbox).
--- A purchase is seen by any window or addon that buys through C_AuctionHouse. A writ won with a bid is only known
+-- Writs, and the items they ask for, on their way to you: bought at the auction house and not taken out of the
+-- mailbox yet. The cheapest list and the buy lists count them like what is in your bags (ns.HoldsWrit,
+-- ns.HoldsWritItem). CommerceAuthorityDB.mailed[player GUID][item ID] = { time (bought, or first seen in the
+-- mailbox), count }.
+-- A purchase is seen by any window or addon that buys through C_AuctionHouse. One won with a bid is only known
 -- once the mailbox was opened.
 
 local MAIL_LIFE = 30 * 24 * 3600 -- the game deletes auction mail after 30 days
@@ -21,6 +22,11 @@ local function Store()
   end
   db.mailed = db.mailed or {}
   db.mailed[key] = db.mailed[key] or {}
+  for itemID, entry in pairs(db.mailed[key]) do
+    if type(entry) ~= "table" then -- (only the time, before counts were kept)
+      db.mailed[key][itemID] = { time = tonumber(entry) or 0, count = 1 }
+    end
+  end
   return db.mailed[key]
 end
 
@@ -28,17 +34,37 @@ local function Now()
   return time and time() or 0
 end
 
--- Whether a writ you bought waits in the mail.
-function ns.WritMailed(writID)
+-- How many of an item wait in the mail.
+function ns.MailedCount(itemID)
   local store = Store()
-  local since = store and store[writID]
-  return since ~= nil and Now() - since < MAIL_LIFE
+  local entry = store and store[itemID]
+  return entry and Now() - entry.time < MAIL_LIFE and entry.count or 0
 end
 
-local function Add(itemID)
+function ns.WritMailed(writID)
+  return ns.MailedCount(writID) > 0
+end
+
+-- Writs and the items they ask for; everything else in the mail is ignored.
+local wanted
+local function Tracked(itemID)
+  if not wanted then
+    wanted = {}
+    for writID = ns.FOREVER_WRIT_FIRST, ns.FOREVER_WRIT_LAST do
+      local writ = ns.WRITS[writID]
+      if writ then
+        wanted[writID] = true
+        wanted[writ[1] or 0] = true
+      end
+    end
+  end
+  return itemID and wanted[itemID] or false
+end
+
+local function Add(itemID, count)
   local store = Store()
-  if store and itemID and ns.WritTier(itemID) and not store[itemID] then
-    store[itemID] = Now()
+  if store and Tracked(itemID) then
+    store[itemID] = { time = Now(), count = ns.MailedCount(itemID) + (tonumber(count) or 1) }
     ns.RequestRefresh()
   end
 end
@@ -54,21 +80,22 @@ function ns.MailedRep(counts)
   return rep
 end
 
--- Bags or quest log changed: a writ that arrived there (or was turned in) is no longer in the mail.
+-- Bags or quest log changed: what arrived there (or was turned in) is no longer in the mail.
 function ns.CheckMailed()
   local store = Store()
   if not store or next(store) == nil then
     return
   end
   local counts = ns.BagCounts()
-  for writID in pairs(store) do
-    if (counts[writID] or 0) > 0 or not ns.WritMailed(writID) or ns.WritAccepted(writID) or ns.WritDone(writID) then
-      store[writID] = nil
+  for itemID, entry in pairs(store) do
+    if (counts[itemID] or 0) >= entry.count or ns.MailedCount(itemID) == 0 or ns.WritAccepted(itemID)
+      or ns.WritDone(itemID) then
+      store[itemID] = nil
     end
   end
 end
 
--- The mailbox shows its mail: writs attached there are yours (not those to pay for), and a purchase that should have
+-- The mailbox shows its mail: writs and items attached there are yours (not those to pay for), and a purchase that should have
 -- arrived but isn't there was taken, returned or deleted. Only when every mail is shown (the game lists 50 or so).
 function ns.ScanMailbox()
   local store = Store()
@@ -82,18 +109,28 @@ function ns.ScanMailbox()
     local cod = select(6, GetInboxHeaderInfo(index))
     if (tonumber(cod) or 0) == 0 then
       for slot = 1, ATTACHMENTS_MAX_RECEIVE or ATTACHMENTS do
-        local _, itemID = GetInboxItem(index, slot)
-        if itemID and ns.WritTier(itemID) then
-          found[itemID] = true
-          Add(itemID)
+        local _, itemID, _, count = GetInboxItem(index, slot)
+        if Tracked(itemID) then
+          found[itemID] = (found[itemID] or 0) + (tonumber(count) or 1)
         end
       end
     end
   end
+  for itemID, count in pairs(found) do
+    local entry = store[itemID]
+    if not entry then
+      store[itemID] = { time = Now(), count = count }
+    else
+      entry.count = math.max(entry.count, count)
+    end
+  end
   if shown >= (total or shown) then
-    for writID, since in pairs(store) do
-      if not found[writID] and Now() - since > DELIVERY then
-        store[writID] = nil
+    for itemID, entry in pairs(store) do
+      if Now() - entry.time > DELIVERY then
+        entry.count = found[itemID] or 0
+        if entry.count == 0 then
+          store[itemID] = nil
+        end
       end
     end
   end
@@ -103,7 +140,7 @@ end
 -- Purchases ------------------------------------------------------------------------------------------------
 
 local bids = {}   -- [auction ID] = item ID, for the buyouts sent
-local commodity   -- item ID of the commodity purchase sent
+local commodity   -- { item ID, quantity } of the commodity purchase sent
 
 local function AuctionItem(auctionID)
   local get = C_AuctionHouse and C_AuctionHouse.GetAuctionInfoByID
@@ -126,8 +163,8 @@ function ns.HookPurchases()
     end)
   end
   if house.ConfirmCommoditiesPurchase then
-    hooksecurefunc(house, "ConfirmCommoditiesPurchase", function(itemID)
-      commodity = itemID
+    hooksecurefunc(house, "ConfirmCommoditiesPurchase", function(itemID, quantity)
+      commodity = { itemID, quantity }
     end)
   end
 end
@@ -142,8 +179,8 @@ end
 
 -- COMMODITY_PURCHASE_SUCCEEDED / COMMODITY_PURCHASE_FAILED
 function ns.OnCommodityBought(succeeded)
-  if succeeded then
-    Add(commodity)
+  if succeeded and commodity then
+    Add(commodity[1], commodity[2])
   end
   commodity = nil
 end
