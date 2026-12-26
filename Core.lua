@@ -824,7 +824,7 @@ end
 -- The cheapest reputation on the auction house: priced Forever writs sorted by cost per 100 reputation.
 -- { { writID, total, per100, rep, profession }, ... }, at most `max`. With onlyMyProfessions, only writs
 -- whose item your professions make. Kept for 10 seconds: it looks up every writ's prices. Writs you hold
--- (in your bags, or their quest in your log) are left out (nothing to buy), or with `withHeld` kept with held = true
+-- (in your bags or mail, or their quest in your log) are left out (nothing to buy), or with `withHeld` kept with held = true
 -- (the window greys them); checked on every call, not in the kept list, so buying or accepting one shows at once.
 local CACHE_SECONDS = 10
 local cache
@@ -835,7 +835,7 @@ end
 -- `held` from ns.HeldWrits (bags and the quests the log lists); the game is also asked by quest ID, for quests under
 -- folded headers.
 function ns.HoldsWrit(writID, held)
-  return held[writID] ~= nil or ns.WritAccepted(writID)
+  return held[writID] ~= nil or ns.WritAccepted(writID) or ns.WritMailed(writID)
 end
 
 function ns.CheapestWrits(max, withHeld, counts)

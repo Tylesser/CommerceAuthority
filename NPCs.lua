@@ -91,6 +91,9 @@ local function WritState(writID, held)
     return mine.questID and ("|cffffd100" .. L["yours, needs the item"] .. "|r")
       or ("|cffffffff" .. L["yours, not opened"] .. "|r")
   end
+  if ns.WritMailed(writID) then
+    return "|cffffffff" .. L["yours, in the mail"] .. "|r"
+  end
   if ns.WritDone(writID) then
     return "|cff999999" .. L["done"] .. "|r"
   end

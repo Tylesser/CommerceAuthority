@@ -21,7 +21,7 @@ function ns.PlanPurchases()
   if faction then
     goal = standings[1] and standings[1].needed or 0
   end
-  goal = math.max(goal - ns.BagSummary().writRep, 0)
+  goal = math.max(goal - ns.BagSummary().writRep - ns.MailedRep(ns.BagCounts()), 0)
   local plan = { picks = {}, rep = 0, cost = 0, goal = goal }
   for _, entry in ipairs(ns.CheapestWrits()) do
     if plan.rep >= goal or #plan.picks >= MAX_WRITS then
@@ -630,7 +630,7 @@ function ns.GoalProgress(kind, counts)
         progress.done = progress.needed == 0 and 1 or math.min(earned / amount, 1)
       end
     end
-    progress.bags = summary.writRep
+    progress.bags = summary.writRep + ns.MailedRep(counts)
     progress.afterBags = math.max(progress.needed - progress.bags, 0)
     if progress.afterBags > 0 and not progress.unknown then
       progress.plan = ns.GoalWritPlan(progress.afterBags, counts)
@@ -746,7 +746,7 @@ function ns.SearchWrits(writIDs, held)
   for _, writID in ipairs(writIDs) do
     local writ = ns.WRITS[writID]
     local mine = held[writID]
-    if writ and not mine then
+    if writ and not mine and not ns.WritMailed(writID) then
       Add(ns.ItemName(writID) or ("Craftsman's Writ: " .. writ[3]))
       writCount = writCount + 1
     end

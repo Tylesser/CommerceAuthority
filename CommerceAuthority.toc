@@ -19,6 +19,7 @@ Core.lua
 Learn.lua
 Tooltip.lua
 Quests.lua
+Mail.lua
 Route.lua
 Characters.lua
 Vendor.lua

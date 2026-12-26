@@ -584,7 +584,7 @@ function ns.CustomerDirectory(counts, search, options)
   local function Cost(group)
     group.cost, group.unpriced = 0, 0
     for _, writID in ipairs(group.writs) do
-      if not held[writID] then
+      if not held[writID] and not ns.WritMailed(writID) then
         local total = ns.WritCost(writID)
         if total then
           group.cost = group.cost + total

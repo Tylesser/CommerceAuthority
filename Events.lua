@@ -12,6 +12,7 @@ local EVENTS = {
   "QUEST_COMPLETE", "QUEST_DETAIL", "QUEST_TURNED_IN", "CURRENCY_DISPLAY_UPDATE", "CHAT_MSG_COMBAT_FACTION_CHANGE",
   "BAG_UPDATE_DELAYED", "UPDATE_FACTION", "QUEST_LOG_UPDATE", "SKILL_LINES_CHANGED", "SPELLS_CHANGED",
   "TRAIT_CONFIG_UPDATED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "PLAYER_LOGOUT",
+  "AUCTION_HOUSE_PURCHASE_COMPLETED", "COMMODITY_PURCHASE_SUCCEEDED", "COMMODITY_PURCHASE_FAILED", "MAIL_INBOX_UPDATE",
 }
 
 -- The map pins follow bag and quest changes while the world map is open (QUEST_LOG_UPDATE comes in bursts).
@@ -60,6 +61,7 @@ local function Setup()
   ns.HookItemTooltips()
   ns.HookVendor()
   ns.HookMapPins()
+  ns.HookPurchases()
   WatchPrices()
   ns.T.AddCompartment({
     text = ns.TITLE,
@@ -103,6 +105,12 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
   elseif event == "AUCTION_HOUSE_CLOSED" then
     ns.OnAuctionHouseClosed()
     ns.RequestCrateAlert()
+  elseif event == "AUCTION_HOUSE_PURCHASE_COMPLETED" then
+    ns.OnAuctionBought((...))
+  elseif event == "COMMODITY_PURCHASE_SUCCEEDED" or event == "COMMODITY_PURCHASE_FAILED" then
+    ns.OnCommodityBought(event == "COMMODITY_PURCHASE_SUCCEEDED")
+  elseif event == "MAIL_INBOX_UPDATE" then
+    ns.ScanMailbox()
   elseif event == "PLAYER_LOGOUT" then
     ns.SaveCharacter()
   else
@@ -110,6 +118,7 @@ eventFrame:SetScript("OnEvent", function(self, event, ...)
       ns.RequestSaveCharacter()
     end
     if event == "BAG_UPDATE_DELAYED" or event == "QUEST_LOG_UPDATE" then
+      ns.CheckMailed()
       RequestMapPins()
     end
     if event == "SKILL_LINES_CHANGED" or event == "SPELLS_CHANGED" or event == "TRAIT_CONFIG_UPDATED" then

@@ -121,7 +121,8 @@ local function HeldLines(entries, held, indent)
   for _, entry in ipairs(entries) do
     local mine = held[entry.writID]
     local state = mine and mine.ready and L["yours, ready"]
-      or (mine and not mine.questID and L["yours, not opened"]) or L["yours, needs the item"]
+      or (mine and not mine.questID and L["yours, not opened"])
+      or (not mine and ns.WritMailed(entry.writID) and L["yours, in the mail"]) or L["yours, needs the item"]
     GameTooltip:AddDoubleLine(HELD:format(indent .. ns.WritItemName(entry.writID)), HELD:format(state))
   end
 end

@@ -55,7 +55,7 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
   first; the ID saved per side in `factionIDs` only for collapsed headers, because the ID APIs also answer for
   factions you aren't on), professions (`GetProfessions` or the skill list), writ reputation/cost, crate info and
   fill options, bag counts, `ns.CheapestWrits` (cached 10 s; `ns.InvalidateCheapest`; writs you
-  hold in bags or quest log, `ns.HoldsWrit`, are left out, or kept with `held` when `withHeld`: the window greys them, plans and
+  hold in bags, mail or quest log, `ns.HoldsWrit`, are left out, or kept with `held` when `withHeld`: the window greys them, plans and
   buy lists never take them), `ns.CheapestCustomers`
   (the cheapest list grouped by customer, minus writs you hold: all priced writs averaged, which the user
   wants kept), `ns.CheapestZones` (those NPCs grouped by map); the window's ranking button `ns.CheapestMode()`
@@ -87,6 +87,10 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
   (`C_QuestLog.GetInfo` or `GetQuestLogTitle`) and `ns.SetWritWaypoint`
   (`C_QuestLog.GetNextWaypoint`, else the quest's pin from `GetQuestsOnMap`; TomTom or `C_Map.SetUserWaypoint` +
   super-track; without a spot it tracks the quest and opens the map).
+- `Mail.lua`: writs bought but still in the mail (`ns.WritMailed`, `CommerceAuthorityDB.mailed[GUID][writID]` = time):
+  hooks on `C_AuctionHouse.PlaceBid` / `ConfirmCommoditiesPurchase` + AUCTION_HOUSE_PURCHASE_COMPLETED /
+  COMMODITY_PURCHASE_SUCCEEDED, and `ns.ScanMailbox` on MAIL_INBOX_UPDATE; `ns.CheckMailed` drops them once in the
+  bags or quest log. Goals count their reputation (`ns.MailedRep`). Purchase events unchecked in game.
 - `Route.lua` (2026-11-28, the user's request): the delivery route and the world map pins (on OpenMap's map placed through
   its public `OpenMapAPI`, the neighbouring zones' NPCs too, 2026-12-17). `ns.DeliveryRoute(counts)`
   = the `ns.Deliveries` groups with a known customer (only those with a ready writ while there are any),
