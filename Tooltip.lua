@@ -140,8 +140,12 @@ function ns.CustomerTooltipLines(writID, Add)
 end
 
 -- Lines for an item a writ asks for, so it isn't banked or sold by mistake: green when you have the writ (in your
--- bags, mail or quest log), else that a writ takes it. nil for other items and once the writ is turned in.
+-- bags, mail or quest log), else that a writ takes it. nil for other items, once the writ is turned in, and on
+-- every client but WoW Forever: the items are ordinary ones there (3391, Elixir of Ogre's Strength), the writs don't exist.
 function ns.WantedItemTooltipLines(itemID)
+  if not (WOW_PROJECT_CAMELOT and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT) then
+    return nil
+  end
   local writID = ns.WritForItem(itemID)
   if not writID or ns.WritDone(writID) then
     return nil

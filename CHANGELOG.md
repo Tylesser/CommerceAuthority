@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.16.0
+
+Made by edalongeville (pull request #3), thank you!
+
+- The cheapest reputation list scrolls, with the mouse wheel or a scroll bar, by writ, by NPC and by zone. The Self-Found list has the scroll bar too.
+- The list shows what you already have: a writ is green when you have the writ or the item it asks for, and grey when you have both. NPCs and zones take the colour when it holds for all their writs, and the tooltips say what is missing. A writ you just turned in leaves the list at once.
+- What you bought counts as yours before you open the mailbox: writs and their items are looked for in your bags, quest log and mail. Searches, buy lists and reputation goals skip or count them. A writ won with a bid is seen once you open the mailbox; the bank isn't checked.
+- WoW Forever: an item a writ asks for says so in its tooltip, in green when you have that writ, so you don't sell or bank it by mistake. The Writ tooltips option turns it off.
+- By NPC: an NPC with a single writ shows its item in your game's language.
+
 ## 1.15.0
 
 - Self-Found mode: on Self-Found characters, who can't use the auction house, the window ranks writs and crates by what
