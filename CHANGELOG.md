@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.16.1
 
 - With the Wuber addon installed, the writ NPCs on the world map no longer cover Wuber's drivers or take their clicks. On the game's own zone map this counts for the parts you haven't explored: over explored parts the game's own map art hides Wuber's drivers, which this addon can't change.
 
