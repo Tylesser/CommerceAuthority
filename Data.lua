@@ -242,6 +242,21 @@ function ns.WritForQuest(questID)
   end
 end
 
+-- The Forever writ that asks for an item, or nil (no two writs ask for the same one).
+local writForItem
+function ns.WritForItem(itemID)
+  if not writForItem then
+    writForItem = {}
+    for writID = ns.FOREVER_WRIT_FIRST, ns.FOREVER_WRIT_LAST do
+      local writ = ns.WRITS[writID]
+      if writ and writ[1] then
+        writForItem[writ[1]] = writID
+      end
+    end
+  end
+  return itemID and writForItem[itemID] or nil
+end
+
 -- Who takes each writ ("the customer"): [writ item ID] = { NPC name, uiMapID, x, y (0-100) }. Each writ goes to
 -- its own NPC somewhere in the world, not to the trade hub; some NPCs take several writs (the writ quest's turn-in
 -- NPC and that NPC's spot). 142 of the 150 writs; rows marked "(added by hand)" are kept when the table is rebuilt.

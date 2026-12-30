@@ -21,7 +21,7 @@ function ns.PlanPurchases()
   if faction then
     goal = standings[1] and standings[1].needed or 0
   end
-  goal = math.max(goal - ns.BagSummary().writRep, 0)
+  goal = math.max(goal - ns.BagSummary().writRep - ns.MailedRep(ns.BagCounts()), 0)
   local plan = { picks = {}, rep = 0, cost = 0, goal = goal }
   for _, entry in ipairs(ns.CheapestWrits()) do
     if plan.rep >= goal or #plan.picks >= MAX_WRITS then
@@ -60,13 +60,16 @@ ns.ItemsFor = ItemsFor
 -- materials) into the Auctionator list. Returns true when the list was made.
 local function MakeList(api, picks)
   local searches, items, order = {}, {}, {}
+  local counts = ns.BagCounts()
+  local held = ns.HeldWrits(counts)
   for _, entry in ipairs(picks) do
     local writ = ns.WRITS[entry.writID]
     local writName = ns.ItemName(entry.writID) or ("Craftsman's Writ: " .. writ[3])
     searches[#searches + 1] = api.ConvertToSearchString(addonName, { searchString = writName, isExact = true,
       quantity = 1 })
+    local owned = ns.HoldsWritItem(entry.writID, held, counts)
     ItemsFor(entry.writID, writ, ns.WritCount(entry.writID, writ), function(name, quantity)
-      if name then
+      if name and not owned then
         if not items[name] then
           order[#order + 1] = name
           items[name] = 0
@@ -147,7 +150,7 @@ function ns.CreateZoneBuyList(zone)
     return false
   end
   Say(L["shopping list \"%s\": %d writs for %d NPCs in %s, about %s reputation, about %s in all."]:format(
-    ns.SHOPPING_LIST, #zone.writs, #zone.npcs, zone.name, ns.Number(zone.rep), ns.Money(zone.total)))
+    ns.SHOPPING_LIST, #zone.writs, zone.buyNPCs, zone.name, ns.Number(zone.rep), ns.Money(zone.total)))
   return true
 end
 
@@ -637,7 +640,7 @@ function ns.GoalProgress(kind, counts)
         progress.done = progress.needed == 0 and 1 or math.min(earned / amount, 1)
       end
     end
-    progress.bags = summary.writRep
+    progress.bags = summary.writRep + ns.MailedRep(counts)
     progress.afterBags = math.max(progress.needed - progress.bags, 0)
     if progress.afterBags > 0 and not progress.unknown then
       progress.plan = ns.GoalWritPlan(progress.afterBags, counts)
@@ -742,6 +745,7 @@ function ns.SearchWrits(writIDs, held)
     return false
   end
   held = held or {}
+  local counts = ns.BagCounts()
   local terms, seen = {}, {}
   local function Add(name)
     if name and not seen[name] then
@@ -753,11 +757,11 @@ function ns.SearchWrits(writIDs, held)
   for _, writID in ipairs(writIDs) do
     local writ = ns.WRITS[writID]
     local mine = held[writID]
-    if writ and not mine then
+    if writ and not mine and not ns.WritMailed(writID) then
       Add(ns.ItemName(writID) or ("Craftsman's Writ: " .. writ[3]))
       writCount = writCount + 1
     end
-    if writ and not (mine and mine.ready) then
+    if writ and not ns.HoldsWritItem(writID, held, counts) then
       ItemsFor(writID, writ, ns.WritCount(writID, writ), Add)
     end
   end

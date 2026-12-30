@@ -54,8 +54,11 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
   where 3402 may be another currency), the faction of the player's side (looked up by name in the reputation list
   first; the ID saved per side in `factionIDs` only for collapsed headers, because the ID APIs also answer for
   factions you aren't on), professions (`GetProfessions` or the skill list), writ reputation/cost, crate info and
-  fill options, bag counts, `ns.CheapestWrits` (cached 10 s; `ns.InvalidateCheapest`), `ns.CheapestCustomers`
-  (the cheapest list grouped by customer, minus writs in your bags: all priced writs averaged, which the user
+  fill options, bag counts, `ns.CheapestWrits` (cached 10 s; `ns.InvalidateCheapest`; writs you
+  hold in bags, mail or quest log, `ns.HoldsWrit`, are left out, or kept with `held` when `withHeld`: plans and buy lists
+  never take them; `hasItem` = you have what it asks for; the window greys writs with both, greens those with one of
+  the two, `ns.HeldState`), `ns.CheapestCustomers`
+  (the cheapest list grouped by customer, minus writs you hold: all priced writs averaged, which the user
   wants kept), `ns.CheapestZones` (those NPCs grouped by map); the window's ranking button `ns.CheapestMode()`
   (`cheapestBy` writ/npc/zone; the old `cheapestByNPC` is still read). `ns.CheapestCrates(max)` (2026-11-28,
   the user's request): every priced crate of `CRATE_ITEMS` / `SEALED_CRATE_ITEMS`, total = crate price + cheapest
@@ -86,7 +89,8 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
   (or by the first currency event), never counted as a gain. At a writ's turn-in it also stores the dialog's NPC
   and your map position as that writ's customer (`learned.customers`, kept by "Forget what was learned").
   Stored in `CommerceAuthorityDB.learned`.
-- `Tooltip.lua`: writ, sealed writ and crate lines (an empty crate also gets the Forged Delivery Receipt line,
+- `Tooltip.lua`: writ, wanted item (`ns.WantedItemTooltipLines`: green "keep it" while you hold its writ), sealed writ and
+  crate lines (an empty crate also gets the Forged Delivery Receipt line,
   2026-12-06: `ns.FORGED_RECEIPT` in Data.lua, `ns.ReceiptReputation()` in Core.lua = reputation with Diplomat and
   whether you are Friendly; nothing at Exalted; the receipt's name from the game by item ID); TooltipDataProcessor or OnTooltipSetItem; skips compare tooltips.
 - `Quests.lua`: customers (`ns.WritCustomer`: learned first, then the built-in list; `ns.CustomerWrits`;
@@ -95,6 +99,12 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
   (`C_QuestLog.GetInfo` or `GetQuestLogTitle`) and `ns.SetWritWaypoint`
   (`C_QuestLog.GetNextWaypoint`, else the quest's pin from `GetQuestsOnMap`; TomTom or `C_Map.SetUserWaypoint` +
   super-track; without a spot it tracks the quest and opens the map).
+- `Mail.lua`: writs and the items they ask for, bought but still in the mail (`ns.MailedCount`, `ns.WritMailed`,
+  `CommerceAuthorityDB.mailed[GUID][itemID]` = { time, count }):
+  hooks on `C_AuctionHouse.PlaceBid` / `ConfirmCommoditiesPurchase` + AUCTION_HOUSE_PURCHASE_COMPLETED /
+  COMMODITY_PURCHASE_SUCCEEDED, and `ns.ScanMailbox` on MAIL_INBOX_UPDATE; `ns.CheckMailed` drops them once in the
+  bags or quest log. Goals count their reputation (`ns.MailedRep`). Purchases seen before the mailbox opens: checked in game
+  2026-12-26.
 - `Route.lua` (2026-11-28, the user's request): the delivery route and the world map pins (on OpenMap's map placed through
   its public `OpenMapAPI`, the neighbouring zones' NPCs too, 2026-12-17). `ns.DeliveryRoute(counts)`
   = the `ns.Deliveries` groups with a known customer (only those with a ready writ while there are any),
@@ -150,7 +160,7 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
   coordinates), `window.tabs`, `ns.SelectWindowTab(key)` (saved in `windowTab`; "characters" since 2026-11-28:
   `window.charRows`, scrolled with the wheel, `window.charTotal`; the Writs tab's `window.route` button left of
   Deliveries). Writs: `window.deliveries` (writs
-  only), `window.rows` (By writ / NPC / zone). Crates: `window.favor`, `window.crateBags`, `window.fills`
+  only), `window.rows` (By writ / NPC / zone; `cheapOffset`, scrolled with the wheel or `window.cheapBar`, coloured by `ns.HeldState`). Crates: `window.favor`, `window.crateBags`, `window.fills`
   (`ns.CratesToFill`), `window.rankRows` (`ns.CheapestCrates`, `rankList` rows scroll with the wheel),
   `window.rankBuy`. `ns.CheapestMode` maps an old saved "crate" to "writ".
 - `NPCs.lua`: the Writ NPCs window (`/aca npcs`, "All NPCs" button; `CommerceAuthorityNPCWindow`, position in

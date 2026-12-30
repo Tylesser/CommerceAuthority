@@ -343,6 +343,19 @@ local function InLog(questID)
   return ok and type(logIndex) == "number" and logIndex > 0
 end
 
+-- Whether a writ's quest is in your quest log (asked by quest ID, so folded quest log headers don't hide it).
+function ns.WritAccepted(writID)
+  local questID = ns.WritQuestID(writID)
+  local isOnQuest = C_QuestLog and C_QuestLog.IsOnQuest
+  if questID and isOnQuest then
+    local ok, on = pcall(isOnQuest, questID)
+    if ok and on == true then
+      return true
+    end
+  end
+  return InLog(questID)
+end
+
 -- The NPC ID of a unit, or nil (its GUID can be secret).
 local function NpcID(unit)
   local guid = UnitGUID and UnitGUID(unit)
@@ -571,7 +584,7 @@ function ns.CustomerDirectory(counts, search, options)
   local function Cost(group)
     group.cost, group.unpriced = 0, 0
     for _, writID in ipairs(group.writs) do
-      if not held[writID] then
+      if not held[writID] and not ns.WritMailed(writID) then
         local total = ns.WritCost(writID)
         if total then
           group.cost = group.cost + total

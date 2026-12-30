@@ -826,7 +826,9 @@ end
 
 -- The cheapest reputation on the auction house: priced Forever writs sorted by cost per 100 reputation.
 -- { { writID, total, per100, rep, profession }, ... }, at most `max`. With onlyMyProfessions, only writs
--- whose item your professions make. Kept for 10 seconds: it looks up every writ's prices.
+-- whose item your professions make. Kept for 10 seconds: it looks up every writ's prices. Writs you hold
+-- (in your bags or mail, or their quest in your log) are left out (nothing to buy), or with `withHeld` kept with held = true.
+-- hasItem = you have what the writ asks for (the window greys a writ with both, greens one with either); checked on every call, not in the kept list, so buying or accepting one shows at once.
 local CACHE_SECONDS = 10
 local cache
 function ns.InvalidateCheapest()
@@ -834,7 +836,42 @@ function ns.InvalidateCheapest()
   ns.InvalidateSelfFound()
 end
 
-function ns.CheapestWrits(max)
+-- `held` from ns.HeldWrits (bags and the quests the log lists); the game is also asked by quest ID, for quests under
+-- folded headers.
+function ns.HoldsWrit(writID, held)
+  return held[writID] ~= nil or ns.WritAccepted(writID) or ns.WritMailed(writID)
+end
+
+-- Whether you have what a writ asks for: in your bags or mail, or its quest is complete.
+function ns.HoldsWritItem(writID, held, counts)
+  if held[writID] and held[writID].ready then
+    return true
+  end
+  local writ = ns.Writ(writID)
+  local itemID = writ and ns.WantedItem(writ)
+  return itemID ~= nil and (counts[itemID] or 0) + ns.MailedCount(itemID) >= ns.WritCount(writID, writ)
+end
+
+-- How far you are with a list of cheapest-list entries: "both" (you hold every writ and its item: nothing left to
+-- buy), "one" (every writ or its item, not all of both) or nil.
+function ns.HeldState(...)
+  local state
+  for index = 1, select("#", ...) do
+    for _, entry in ipairs((select(index, ...))) do
+      if not (entry.held or entry.hasItem) then
+        return nil
+      elseif not (entry.held and entry.hasItem) then
+        state = "one"
+      end
+      state = state or "both"
+    end
+  end
+  return state
+end
+
+function ns.CheapestWrits(max, withHeld, counts)
+  counts = counts or ns.BagCounts()
+  local held = ns.HeldWrits(counts)
   local now = GetTime and GetTime() or 0
   local mine = DB().onlyMyProfessions and ns.PlayerProfessions() or nil
   local key = mine and "mine" or "all"
@@ -860,38 +897,65 @@ function ns.CheapestWrits(max)
     cache = { key = key, time = now, list = list }
   end
   local result = {}
-  for index = 1, math.min(max or #cache.list, #cache.list) do
-    result[index] = cache.list[index]
+  for _, entry in ipairs(cache.list) do
+    if max and #result >= max then
+      break
+    end
+    entry.held = ns.HoldsWrit(entry.writID, held)
+    entry.hasItem = ns.HoldsWritItem(entry.writID, held, counts)
+    -- (turned in since the list was made: gone, not back as one to buy)
+    if (withHeld or not entry.held) and not ns.WritDone(entry.writID) then
+      result[#result + 1] = entry
+    end
   end
   return result
 end
 
 -- The cheapest NPCs to deliver to: for each customer, the priced writs it takes that you don't hold yet, and
 -- what buying them all costs per 100 reputation (one shopping list, one trip).
--- { { customer, writs = { cheapest-list entries }, total, rep, per100, have (writs of theirs you hold) }, ... },
--- cheapest first, at most `max`. Follows onlyMyProfessions like ns.CheapestWrits.
-function ns.CheapestCustomers(max, counts)
+-- { { customer, writs = { cheapest-list entries }, total, rep, per100, have (writs of theirs you hold, in your bags
+-- or as quests) }, ... },
+-- cheapest first, at most `max`. Follows onlyMyProfessions like ns.CheapestWrits. Each also has held (entries
+-- you hold: only with `withHeld`, never in writs or the sums). An NPC with nothing left to buy is ranked by what
+-- its held writs cost.
+local function Per100(group)
+  if group.rep > 0 then
+    return group.total / group.rep * 100
+  end
+  local total, rep = 0, 0
+  for _, entry in ipairs(group.held) do
+    total, rep = total + entry.total, rep + entry.rep
+  end
+  return total / rep * 100
+end
+
+function ns.CheapestCustomers(max, counts, withHeld)
   counts = counts or ns.BagCounts()
+  local held = ns.HeldWrits(counts)
   local groups, byKey = {}, {}
-  for _, entry in ipairs(ns.CheapestWrits()) do
+  for _, entry in ipairs(ns.CheapestWrits(nil, withHeld, counts)) do
     local customer = ns.WritCustomer(entry.writID)
-    if customer and (counts[entry.writID] or 0) == 0 then
+    if customer then
       local key = ns.CustomerKey(customer)
       local group = byKey[key]
       if not group then
-        group = { customer = customer, writs = {}, total = 0, rep = 0, have = 0 }
+        group = { customer = customer, writs = {}, held = {}, total = 0, rep = 0, have = 0 }
         byKey[key] = group
         groups[#groups + 1] = group
       end
-      group.writs[#group.writs + 1] = entry
-      group.total = group.total + entry.total
-      group.rep = group.rep + entry.rep
+      if entry.held then
+        group.held[#group.held + 1] = entry
+      else
+        group.writs[#group.writs + 1] = entry
+        group.total = group.total + entry.total
+        group.rep = group.rep + entry.rep
+      end
     end
   end
   for _, group in ipairs(groups) do
-    group.per100 = group.total / group.rep * 100
+    group.per100 = Per100(group)
     for _, writID in ipairs(ns.CustomerWrits(group.customer)) do
-      if (counts[writID] or 0) > 0 then
+      if ns.HoldsWrit(writID, held) then
         group.have = group.have + 1
       end
     end
@@ -993,14 +1057,16 @@ end
 
 -- The cheapest zones to go to: every NPC of ns.CheapestCustomers grouped by zone, with all their priced writs.
 -- { { mapID, name, npcs = { NPC groups, cheapest first }, writs = { cheapest-list entries }, total, rep, per100,
--- have }, ... }, cheapest per 100 reputation first, at most `max`.
-function ns.CheapestZones(max, counts)
+-- have, held, buyNPCs (how many NPCs have writs to buy) }, ... }, cheapest per 100 reputation first, at most
+-- `max`. `withHeld` as in ns.CheapestCustomers.
+function ns.CheapestZones(max, counts, withHeld)
   local zones, byMap = {}, {}
-  for _, group in ipairs(ns.CheapestCustomers(nil, counts)) do
+  for _, group in ipairs(ns.CheapestCustomers(nil, counts, withHeld)) do
     local mapID = group.customer.mapID
     local zone = byMap[mapID]
     if not zone then
-      zone = { mapID = mapID, name = ns.MapName(mapID), npcs = {}, writs = {}, total = 0, rep = 0, have = 0 }
+      zone = { mapID = mapID, name = ns.MapName(mapID), npcs = {}, writs = {}, held = {}, total = 0, rep = 0,
+        have = 0, buyNPCs = 0 }
       byMap[mapID] = zone
       zones[#zones + 1] = zone
     end
@@ -1008,12 +1074,18 @@ function ns.CheapestZones(max, counts)
     for _, entry in ipairs(group.writs) do
       zone.writs[#zone.writs + 1] = entry
     end
+    for _, entry in ipairs(group.held) do
+      zone.held[#zone.held + 1] = entry
+    end
+    if #group.writs > 0 then
+      zone.buyNPCs = zone.buyNPCs + 1
+    end
     zone.total = zone.total + group.total
     zone.rep = zone.rep + group.rep
     zone.have = zone.have + group.have
   end
   for _, zone in ipairs(zones) do
-    zone.per100 = zone.total / zone.rep * 100
+    zone.per100 = Per100(zone)
   end
   table.sort(zones, function(a, b)
     if a.per100 ~= b.per100 then
