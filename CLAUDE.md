@@ -116,7 +116,10 @@ Durotar Supply and Logistics (Horde, west of the Crossroads), currency Merchant'
   Blizzard_WorldMap), frames on the map canvas (holder at u*width, -v*height, the pin scaled 1/`GetCanvasScale`), level
   `PIN_FRAME_LEVEL_AREA_POI`. `ns.MapPinPoints(mapID)`: the customer's own map, or its rect on a parent map
   (`C_Map.GetMapRectOnMap`). Clickable (waypoint), hover lists the writs. Redrawn after BAG_UPDATE_DELAYED /
-  QUEST_LOG_UPDATE (0.5 s) while the map shows. Option `mapPins`.
+  QUEST_LOG_UPDATE (0.5 s) while the map shows. Option `mapPins`. With Wuber loaded (2026-12-30) `ns.PlaceMapPins` puts
+  the pins just under its drivers (canvas + 500, OpenMap: art + 10), except a pin touching an explored piece of the game's
+  zone map, whose art would hide it; same rules as Codex's root `Wuber.lua` (its Commerce Route.lua calls that file).
+  Test `ca_wuber_test.lua` (also checks the installed Wuber's numbers). Untested in game.
 - `Characters.lua` (2026-11-28, the user's request): `CommerceAuthorityDB.characters["Realm-Name"]` = { name, realm,
   class, side, standingID, value, min, max, favor, writs, writRep, sealedWrits, crates, crateFavor, toFill, time },
   saved 6 s after PLAYER_ENTERING_WORLD, 2 s after currency / faction / bag changes (`ns.RequestSaveCharacter`), at

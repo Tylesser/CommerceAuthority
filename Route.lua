@@ -13,6 +13,7 @@ local L = ns.L
 -- Option mapPins (on by default).
 -- On OpenMap's map (every zone on one map; its public API is the global OpenMapAPI) the spots come from OpenMap's
 -- geometry, also those on the zones round the one underneath, and the pins sit above its art (2026-12-17).
+-- With Wuber the pins go under its drivers (2026-12-30, WuberCeiling).
 
 local PREFIX = "|cfff0c24eCommerce Authority:|r "
 local PIN_SIZE = 18
@@ -356,6 +357,73 @@ function ns.HideMapPins()
   pins.points = {}
 end
 
+-- Wuber (its drivers are buttons on the same canvas, 2026-12-30): 500 levels above it, on OpenMap's map at least 10
+-- above its art, its route line 3 lower (its UI/Map/Base.lua and Map.lua, 3.0.2). The game's own pin levels start at
+-- 2000, so our pins lay over the drivers and took their clicks. With Wuber loaded ours go just under them, except where
+-- a pin touches an explored piece of the game's own zone map: that art (level 2002) would hide the pin, and hides the
+-- drivers there anyway. Without Wuber nothing changes. The same rules as Codex's Wuber.lua.
+local WUBER_ABOVE, WUBER_ABOVE_ART, WUBER_ROUTE = 500, 10, 3
+
+local function WuberLoaded()
+  local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or _G.IsAddOnLoaded
+  return loaded and loaded("Wuber") and true or false
+end
+
+-- The highest level under everything Wuber draws, and whether OpenMap's map shows.
+local function WuberCeiling(canvas)
+  local base = Num(canvas:GetFrameLevel())
+  if not base then
+    return nil
+  end
+  local level = base + WUBER_ABOVE
+  local api = Stitched()
+  if api then
+    local ok, art = pcall(api.ArtTopLevel)
+    art = ok and Num(art)
+    if not art then
+      return nil -- (its art's level unknown: our pins could end up under it)
+    end
+    level = math.max(level, art + WUBER_ABOVE_ART)
+  end
+  return level - WUBER_ROUTE - 1, api ~= nil
+end
+
+-- The explored pieces the game draws on the map shown (canvas units); nil when they can't be read.
+local function ExploredPieces(map)
+  local ok, mapID = pcall(map.GetMapID, map)
+  mapID = ok and Num(mapID)
+  if not mapID then
+    return nil
+  end
+  local read, found = pcall(C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures, mapID)
+  if not read or Secret(found) then
+    return nil
+  end
+  local list = {}
+  for _, info in ipairs(found or {}) do
+    local x, y = Num(info.offsetX), Num(info.offsetY)
+    local w, h = Num(info.textureWidth), Num(info.textureHeight)
+    if not (x and y and w and h) then
+      return nil
+    end
+    list[#list + 1] = { x, y, x + w, y + h }
+  end
+  return list
+end
+
+-- Whether a pin at x, y (canvas units, down) reaching `radius` round it touches one of the pieces; unknown = yes.
+local function OnExplored(pieces, x, y, radius)
+  if not pieces then
+    return true
+  end
+  for _, piece in ipairs(pieces) do
+    if x + radius > piece[1] and x - radius < piece[3] and y + radius > piece[2] and y - radius < piece[4] then
+      return true
+    end
+  end
+  return false
+end
+
 function ns.PlaceMapPins()
   local map = Map()
   local canvas = map and Canvas(map)
@@ -364,11 +432,25 @@ function ns.PlaceMapPins()
   end
   local scale = CanvasScale(map)
   local width, height = Num(canvas:GetWidth()) or 0, Num(canvas:GetHeight()) or 0
+  local ceiling, openMap, pieces
+  if pins.used > 0 and WuberLoaded() then
+    ceiling, openMap = WuberCeiling(canvas)
+    pieces = ceiling and not openMap and ExploredPieces(map) or nil
+  end
   for index = 1, pins.used do
     local entry, point = pins.list[index], pins.points[index]
     entry.pin:SetScale(1 / scale)
     entry.holder:ClearAllPoints()
     entry.holder:SetPoint("CENTER", pins.overlay, "TOPLEFT", point.u * width, -point.v * height)
+    if ceiling then
+      local level = pins.overlay:GetFrameLevel() + 1
+      if level > ceiling
+        and (openMap or not OnExplored(pieces, point.u * width, point.v * height, PIN_SIZE / 2 / scale)) then
+        level = ceiling
+      end
+      entry.holder:SetFrameLevel(level)
+      entry.pin:SetFrameLevel(level)
+    end
   end
 end
 
@@ -396,9 +478,22 @@ local function WatchOpenMap()
   end)
 end
 
+-- With Wuber: placed again when you explore more with the map open (a new piece would lie over a pin moved down).
+local function WatchExploring()
+  if pins.explorer or not WuberLoaded() then
+    return
+  end
+  pins.explorer = CreateFrame("Frame")
+  pcall(pins.explorer.RegisterEvent, pins.explorer, "MAP_EXPLORATION_UPDATED")
+  pins.explorer:SetScript("OnEvent", function()
+    ns.RefreshMapPins()
+  end)
+end
+
 -- Draws the pins for the map shown (none while the option is off or the map is hidden).
 function ns.DrawMapPins()
   WatchOpenMap()
+  WatchExploring()
   ns.HideMapPins()
   local map = Map()
   if not (map and pins.provider and DB().mapPins and map:IsShown()) then
